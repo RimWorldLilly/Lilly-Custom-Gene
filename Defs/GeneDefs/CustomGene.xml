@@ -10,7 +10,7 @@
     <canGenerateInGeneSet>false</canGenerateInGeneSet>
     <randomChosen>false</randomChosen>
     <biostatCpx>0</biostatCpx>
-    <biostatMet>0</biostatMet>
+    <biostatMet>10</biostatMet>
     <biostatArc>0</biostatArc>
   </GeneDef>
 </Defs>
