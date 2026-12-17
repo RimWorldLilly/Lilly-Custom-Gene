@@ -78,3 +78,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Search helper maintenance note
 
 - `GeneEffectSettingsUI.IsVisible` performs its own case-insensitive checks through `Contains`; do not reintroduce calls to a removed `IsSearchMatch` helper.
+
+## Target picker group heading style
+
+- In `TargetDefPickerWindow`, each source-mod group title uses a dark teal background, a narrow cyan accent stripe and light text. Do not add a textual `출처 모드` prefix; selectable Def rows remain in the default style below the colored title.
