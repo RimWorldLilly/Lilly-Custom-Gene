@@ -22,7 +22,7 @@ namespace Lilly.CustomGene.UI
         private static readonly string[] Categories =
         {
             "스탯 가산", "스탯 배율", "기술 적성", "신체 능력", "피해 유형별 배율",
-            "GeneDef 숫자 필드", "GeneDef Boolean 필드", "욕구 비활성화",
+            "GeneDef 숫자 필드", "GeneDef Boolean 필드", "욕구 활성화", "욕구 비활성화",
             "질병·부상 면역", "상태 발생 차단", "능력 부여"
         };
 
@@ -65,10 +65,11 @@ namespace Lilly.CustomGene.UI
                 case 4: DrawValueList(contentRect, mod.Settings.DamageFactors, DefDatabase<DamageDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
                 case 5: DrawNumericFields(contentRect); break;
                 case 6: DrawBooleanFields(contentRect); break;
-                case 7: DrawToggleList(contentRect, mod.Settings.DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 8: DrawToggleList(contentRect, mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 9: DrawToggleList(contentRect, mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 10: DrawToggleList(contentRect, mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
+                case 7: DrawToggleList(contentRect, mod.Settings.EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
+                case 8: DrawToggleList(contentRect, mod.Settings.DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
+                case 9: DrawToggleList(contentRect, mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
+                case 10: DrawToggleList(contentRect, mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
+                case 11: DrawToggleList(contentRect, mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
             }
         }
 

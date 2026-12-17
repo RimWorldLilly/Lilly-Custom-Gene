@@ -25,6 +25,7 @@ namespace Lilly.CustomGene.Gene
         private static List<Aptitude> baseAptitudes;
         private static List<PawnCapacityModifier> baseCapacityMods;
         private static List<DamageFactor> baseDamageFactors;
+        private static List<NeedDef> baseEnabledNeeds;
         private static List<NeedDef> baseDisabledNeeds;
         private static List<HediffDef> baseImmuneHediffs;
         private static List<HediffDef> basePreventHediffs;
@@ -88,6 +89,7 @@ namespace Lilly.CustomGene.Gene
             baseCapacityMods = gene.capMods?.Select(CloneCapacity).ToList();
             baseDamageFactors = gene.damageFactors?.Select(x =>
                 new DamageFactor { damageDef = x.damageDef, factor = x.factor }).ToList();
+            baseEnabledNeeds = gene.enablesNeeds?.ToList();
             baseDisabledNeeds = gene.disablesNeeds?.ToList();
             baseImmuneHediffs = gene.makeImmuneTo?.ToList();
             basePreventHediffs = gene.hediffGiversCannotGive?.ToList();
@@ -108,6 +110,7 @@ namespace Lilly.CustomGene.Gene
             gene.capMods = baseCapacityMods?.Select(CloneCapacity).ToList();
             gene.damageFactors = baseDamageFactors?.Select(x =>
                 new DamageFactor { damageDef = x.damageDef, factor = x.factor }).ToList();
+            gene.enablesNeeds = baseEnabledNeeds?.ToList();
             gene.disablesNeeds = baseDisabledNeeds?.ToList();
             gene.makeImmuneTo = baseImmuneHediffs?.ToList();
             gene.hediffGiversCannotGive = basePreventHediffs?.ToList();
@@ -237,6 +240,7 @@ namespace Lilly.CustomGene.Gene
 
         private static void ApplyDefLists(GeneDef gene, CustomGeneSettings settings)
         {
+            AddSelected(settings.EnabledNeeds, gene.enablesNeeds, DefDatabase<NeedDef>.GetNamedSilentFail, x => gene.enablesNeeds = x);
             AddSelected(settings.DisabledNeeds, gene.disablesNeeds, DefDatabase<NeedDef>.GetNamedSilentFail, x => gene.disablesNeeds = x);
             AddSelected(settings.ImmuneHediffs, gene.makeImmuneTo, DefDatabase<HediffDef>.GetNamedSilentFail, x => gene.makeImmuneTo = x);
             AddSelected(settings.PreventHediffs, gene.hediffGiversCannotGive, DefDatabase<HediffDef>.GetNamedSilentFail, x => gene.hediffGiversCannotGive = x);
@@ -304,8 +308,11 @@ namespace Lilly.CustomGene.Gene
             if (Current.ProgramState != ProgramState.Playing || Find.World == null)
                 return;
             CustomGeneSettings settings = LillyCustomGeneMod.Instance?.Settings;
-            if (settings == null || (settings.SelectedRaceDefNames.Count == 0
-                && settings.SelectedXenotypeDefNames.Count == 0))
+            if (settings == null)
+                return;
+            bool hasTargets = settings.SelectedRaceDefNames.Count > 0
+                || settings.SelectedXenotypeDefNames.Count > 0;
+            if (!refreshGeneCaches && !hasTargets)
                 return;
 
             GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
@@ -314,7 +321,8 @@ namespace Lilly.CustomGene.Gene
             MethodInfo notifyGenesChanged = AccessTools.Method(typeof(Pawn_GeneTracker), "Notify_GenesChanged");
             foreach (Pawn pawn in PawnsFinder.AllMapsWorldAndTemporary_Alive)
             {
-                ApplyToPawn(pawn);
+                if (hasTargets)
+                    ApplyToPawn(pawn);
                 if (!refreshGeneCaches || pawn?.genes == null || notifyGenesChanged == null)
                     continue;
 

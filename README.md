@@ -11,7 +11,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.
-- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, disabled needs, immune/prevented hediffs and abilities.
+- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, immune/prevented hediffs and abilities.
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Saves configuration through RimWorld ModSettings.
 

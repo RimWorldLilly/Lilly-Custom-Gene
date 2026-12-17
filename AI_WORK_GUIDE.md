@@ -25,7 +25,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The custom gene is not randomly chosen by the game.
 - Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records.
 - Public numeric and Boolean instance fields on GeneDef are reflected into editable settings.
-- GeneDef changes restore the captured XML baseline, then apply enabled entries.
+- GeneDef changes restore the captured XML baseline, then apply enabled entries. Enabled and disabled NeedDef lists both support checkbox selection.
 
 ## Source layout
 
@@ -53,7 +53,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - ApplyToExistingPawns deliberately adds genes but does not remove them when a target is unchecked. Removing a gene could delete one manually assigned to a pawn.
 - Race-targeted genes are added as xenogenes (AddGene(gene, true)). XenotypeDef targets use the game's native XenotypeDef gene application behavior.
 - Reflected numeric fields are public float and int instance fields; reflected Boolean fields have a separate use-override switch and value switch.
-- Dynamic Def lists initialize after core Defs become available. Restart after changing mod load order or enabled mods to refresh discovered entries.
+- Dynamic Def lists initialize once per process after core Defs become available. The discovery-complete flag is intentionally not saved, so each game launch discovers new Defs contributed by the active mod list.
 - Gene tracker recalculation is requested through the game's internal Notify_GenesChanged method after settings changes. The periodic pawn scan only checks for missing genes and does not repeatedly force cache recalculation. Some appearance, age activation and other external caches may still need pawn regeneration or a game reload to fully refresh.
 
 ## Validation checklist

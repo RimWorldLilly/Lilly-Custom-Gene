@@ -18,11 +18,12 @@ namespace Lilly.CustomGene.Settings
         public List<GeneValueSetting> DamageFactors = new List<GeneValueSetting>();
         public List<GeneValueSetting> NumericGeneFields = new List<GeneValueSetting>();
         public List<GeneBoolFieldSetting> BooleanGeneFields = new List<GeneBoolFieldSetting>();
+        public List<GeneToggleSetting> EnabledNeeds = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> DisabledNeeds = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> ImmuneHediffs = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> PreventHediffs = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> Abilities = new List<GeneToggleSetting>();
-        private bool defaultsInitialized;
+        private bool definitionsDiscovered;
 
         public override void ExposeData()
         {
@@ -40,7 +41,6 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref ImmuneHediffs, "immuneHediffs", LookMode.Deep);
             Scribe_Collections.Look(ref PreventHediffs, "preventHediffs", LookMode.Deep);
             Scribe_Collections.Look(ref Abilities, "abilities", LookMode.Deep);
-            Scribe_Values.Look(ref defaultsInitialized, "defaultsInitialized", false);
         }
 
         public void EnsureDefaults()
@@ -54,6 +54,7 @@ namespace Lilly.CustomGene.Settings
             DamageFactors ??= new List<GeneValueSetting>();
             NumericGeneFields ??= new List<GeneValueSetting>();
             BooleanGeneFields ??= new List<GeneBoolFieldSetting>();
+            EnabledNeeds ??= new List<GeneToggleSetting>();
             DisabledNeeds ??= new List<GeneToggleSetting>();
             ImmuneHediffs ??= new List<GeneToggleSetting>();
             PreventHediffs ??= new List<GeneToggleSetting>();
@@ -61,7 +62,7 @@ namespace Lilly.CustomGene.Settings
 
             // Mod constructors can run before DefDatabase has finished loading.
             // Keep discovery pending until core definitions are available.
-            if (defaultsInitialized || DefDatabase<StatDef>.AllDefsListForReading.NullOrEmpty())
+            if (definitionsDiscovered || DefDatabase<StatDef>.AllDefsListForReading.NullOrEmpty())
                 return;
 
             EnsureValues(StatOffsets, DefDatabase<StatDef>.AllDefsListForReading.Select(x => x.defName));
@@ -72,23 +73,24 @@ namespace Lilly.CustomGene.Settings
 
             foreach (FieldInfo field in typeof(GeneDef).GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
-                if (field.FieldType == typeof(float) || field.FieldType == typeof(int))
+                if (field.DeclaringType == typeof(GeneDef) && (field.FieldType == typeof(float) || field.FieldType == typeof(int)))
                 {
                     if (!NumericGeneFields.Any(x => x != null && x.Key == field.Name))
                         NumericGeneFields.Add(new GeneValueSetting(field.Name));
                 }
-                else if (field.FieldType == typeof(bool))
+                else if (field.DeclaringType == typeof(GeneDef) && field.FieldType == typeof(bool))
                 {
                     if (!BooleanGeneFields.Any(x => x != null && x.FieldName == field.Name))
                         BooleanGeneFields.Add(new GeneBoolFieldSetting(field.Name));
                 }
             }
 
+            EnsureToggles(EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading.Select(x => x.defName));
             EnsureToggles(DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading.Select(x => x.defName));
             EnsureToggles(ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading.Select(x => x.defName));
             EnsureToggles(PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading.Select(x => x.defName));
             EnsureToggles(Abilities, DefDatabase<AbilityDef>.AllDefsListForReading.Select(x => x.defName));
-            defaultsInitialized = true;
+            definitionsDiscovered = true;
         }
 
         private static void EnsureValues(List<GeneValueSetting> list, IEnumerable<string> keys, float defaultValue = 0f)

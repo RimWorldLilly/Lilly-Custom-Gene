@@ -1,7 +1,6 @@
-1.0.10
-- Added existing-save and alternate-generation coverage with a lightweight 250-tick GameComponent scan.
-- Limited private gene-cache refresh to explicit settings updates rather than periodic scans.
-- Added stable numeric text buffers so decimal and negative values can be entered reliably.
-- Corrected target picker scroll sizing and category-switch scroll reset.
-- Completed the initial source, build, README and AI handoff documentation.
+1.0.11
+- Added GeneDef.enablesNeeds support with automatic NeedDef discovery and checkboxes.
+- Changed Def discovery completion to a session-only flag so new mod Defs are discovered on each game launch.
+- Limited numeric and Boolean reflection to fields declared directly on GeneDef.
+- Kept the periodic pawn scan lightweight and refreshed gene caches only after explicit option changes.
 
