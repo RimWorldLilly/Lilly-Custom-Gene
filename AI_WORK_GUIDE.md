@@ -10,6 +10,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Assembly: Lilly.CustomGene.dll
 - Target: RimWorld 1.7 / .NET 10
 - Gene Def: LillyCustomGene
+- XenotypeDef belongs to the RimWorld namespace; source files using it must import RimWorld.
 - Xenotype Def: LillyCustomXenotype
 - Harmony ID: Lilly.CustomGene
 
