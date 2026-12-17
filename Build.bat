@@ -9,13 +9,6 @@ if errorlevel 1 (
     goto :finish
 )
 
-dotnet --list-sdks | findstr /R "^10\." >nul
-if errorlevel 1 (
-    echo ERROR: .NET SDK 10 was not found.
-    set "BUILD_EXIT_CODE=1"
-    goto :finish
-)
-
 rem Paths are relative to this Build.bat file.
 set "GAME_ROOT=..\.."
 set "HARMONY_PATH=%GAME_ROOT%\..\..\workshop\content\294100\2009463077\1.7\Assemblies\0Harmony.dll"

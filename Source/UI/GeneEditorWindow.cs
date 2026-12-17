@@ -100,7 +100,7 @@ namespace Lilly.CustomGene.UI
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
             List<GeneValueSetting> visible = settings
                 .Where(x => x != null && lookup.ContainsKey(x.Key)
-                    && IsVisible(label(lookup[x.Key]), x.Key, lookup[x.Key].modContentPack?.Name))
+                    && IsVisible(label(lookup[x.Key]), x.Key, lookup[x.Key].modContentPack?.Name, lookup[x.Key].description))
                 .OrderBy(x => label(lookup[x.Key]), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.Key, StringComparer.Ordinal).ToList();
 
@@ -136,7 +136,8 @@ namespace Lilly.CustomGene.UI
 
                 TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n출처: "
                     + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
-                    + (def.modContentPack?.PackageId ?? "Ludeon.Core"));
+                    + (def.modContentPack?.PackageId ?? "Ludeon.Core")
+                    + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
                 y += 27f;
             }
             Widgets.EndScrollView();
@@ -208,7 +209,7 @@ namespace Lilly.CustomGene.UI
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
             List<GeneToggleSetting> visible = settings
                 .Where(x => x != null && lookup.ContainsKey(x.DefName)
-                    && IsVisible(label(lookup[x.DefName]), x.DefName, lookup[x.DefName].modContentPack?.Name))
+                    && IsVisible(label(lookup[x.DefName]), x.DefName, lookup[x.DefName].modContentPack?.Name, lookup[x.DefName].description))
                 .OrderBy(x => label(lookup[x.DefName]), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.DefName, StringComparer.Ordinal).ToList();
 
@@ -226,7 +227,8 @@ namespace Lilly.CustomGene.UI
                 Widgets.CheckboxLabeled(row, label(def) + " [" + entry.DefName + "]", ref enabled);
                 entry.Enabled = enabled;
                 TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n출처: "
-                    + (def.modContentPack?.Name ?? "Core"));
+                    + (def.modContentPack?.Name ?? "Core")
+                    + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
                 y += 26f;
             }
             Widgets.EndScrollView();
@@ -238,10 +240,11 @@ namespace Lilly.CustomGene.UI
             return field?.FieldType.Name ?? "unknown";
         }
 
-        private bool IsVisible(string label, string defName, string modName)
+        private bool IsVisible(string label, string defName, string modName, string description = null)
         {
             if (string.IsNullOrWhiteSpace(searchText)) return true;
-            return Contains(label, searchText) || Contains(defName, searchText) || Contains(modName, searchText);
+            return Contains(label, searchText) || Contains(defName, searchText)
+                || Contains(modName, searchText) || Contains(description, searchText);
         }
 
         private static bool Contains(string source, string value)

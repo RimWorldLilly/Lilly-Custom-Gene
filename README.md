@@ -13,13 +13,14 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Prevents duplicate addition to pawns.
 - Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, immune/prevented hediffs and abilities.
 - Reflects supported public numeric and Boolean fields on GeneDef.
+- Supports enabling and disabling NeedDef entries independently.
 - Saves configuration through RimWorld ModSettings.
 
 ## Compatibility
 
 - RimWorld 1.7
 - Biotech is required for gene functionality.
-- Harmony 3.0 is used for the pawn-generation postfix.
+- Harmony 3.0 is used for the pawn-generation postfix. Build.bat checks for the dotnet CLI and lets the installed SDK select a compatible toolchain for the net10.0 target.
 
 ## Build
 

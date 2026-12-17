@@ -23,7 +23,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Existing living pawns are checked when settings are applied and every 250 game ticks by CustomGeneGameComponent, including after loading saved games.
 - Duplicate addition is prevented by checking pawn.genes.GenesListForReading.
 - The custom gene is not randomly chosen by the game.
-- Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records.
+- Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records. NeedDef can be selected for either enablesNeeds or disablesNeeds.
 - Public numeric and Boolean instance fields on GeneDef are reflected into editable settings.
 - GeneDef changes restore the captured XML baseline, then apply enabled entries. Enabled and disabled NeedDef lists both support checkbox selection.
 
@@ -38,7 +38,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
-| Source/UI/GeneEditorWindow.cs | Searchable category-based gene effect editor |
+| Source/UI/GeneEditorWindow.cs | Searchable category-based gene effect editor with numeric edit buffers and Def tooltips |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
 | Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
 
@@ -46,7 +46,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - Do not move Assembly-CSharp.dll to _Data/Managed; this RimWorld 1.7 setup uses the game-root DLL.
 - Do not add UnityEngine.CoreModule.dll; use UnityStubs.dll.
-- Keep project and Harmony paths relative. Do not hardcode drive letters.
+- Keep project and Harmony paths relative. Do not hardcode drive letters. Build.bat only requires the dotnet CLI; do not block SDK 11 when it can target net10.0.
 - Keep Build.bat at repository root and point it at the actual project filename.
 - Do not claim a successful local build unless compiled against RimWorld 1.7 reference assemblies.
 - GeneDefConfigurator snapshots the loaded custom GeneDef values once and restores baseline before every configuration pass.
