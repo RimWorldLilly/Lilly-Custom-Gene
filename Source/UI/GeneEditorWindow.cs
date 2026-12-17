@@ -466,7 +466,13 @@ namespace Lilly.CustomGene.UI
 
         private bool IsVisible(string label, string defName, string modName, string description = null)
         {
-            return IsSearchMatch(label, defName, modName, description, searchText);
+            if (string.IsNullOrWhiteSpace(searchText))
+                return true;
+
+            return Contains(label, searchText)
+                || Contains(defName, searchText)
+                || Contains(modName, searchText)
+                || Contains(description, searchText);
         }
 
         private static bool Contains(string source, string value)
