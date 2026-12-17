@@ -14,6 +14,7 @@ namespace Lilly.CustomGene
         public const string HarmonyId = "Lilly.CustomGene";
         private static bool harmonyPatched;
         private Vector2 scrollPosition;
+        private readonly GeneEffectSettingsUI effectSettingsUI;
 
         public static LillyCustomGeneMod Instance { get; private set; }
         public CustomGeneSettings Settings { get; }
@@ -23,6 +24,7 @@ namespace Lilly.CustomGene
             Instance = this;
             Settings = GetSettings<CustomGeneSettings>();
             Settings.EnsureDefaults();
+            effectSettingsUI = new GeneEffectSettingsUI(this);
 
             if (!harmonyPatched)
             {
@@ -39,8 +41,13 @@ namespace Lilly.CustomGene
         {
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
+
+            float topHeight = 48f + 38f + 30f + 12f;
+            float effectHeight = effectSettingsUI.GetHeight();
+            float bottomHeight = 76f;
+            float requiredHeight = topHeight + effectHeight + bottomHeight;
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
-                Mathf.Max(area.height, 260f));
+                Mathf.Max(area.height, requiredHeight));
             Widgets.BeginScrollView(area, ref scrollPosition, viewRect);
 
             float y = 0f;
@@ -64,15 +71,20 @@ namespace Lilly.CustomGene
                 "선택 종족: " + raceCount + "개  |  선택 유전자형: " + xenotypeCount + "개");
             y += 30f;
 
-            if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 34f), "커스텀 유전자 효과 설정"))
-                Find.WindowStack.Add(new GeneEditorWindow(this));
-            y += 40f;
+            bool effectsChanged = effectSettingsUI.Draw(
+                new Rect(0f, y, viewRect.width, effectHeight));
+            y += effectHeight + 8f;
 
-            Widgets.Label(new Rect(0f, y, viewRect.width, 66f),
-                "선택 종족은 새 폰 생성 시 유전자를 Xenogene으로 추가합니다. 선택한 유전자형은 해당 XenotypeDef의 유전자 목록에 추가합니다. 중복 유전자는 추가하지 않습니다. 설정 적용 시 현재 살아 있는 폰에도 추가를 시도합니다.");
-            Widgets.Label(new Rect(0f, y + 70f, viewRect.width, 38f),
-                "유전자 편집 항목은 현재 로드된 모드의 Def를 검색해 구성합니다. 모드 목록을 변경했다면 게임을 재시작해 항목을 다시 검색하세요.");
+            Widgets.Label(new Rect(0f, y, viewRect.width, 38f),
+                "선택 종족은 새 폰 생성 시 유전자를 Xenogene으로 추가하고, 선택한 유전자형은 해당 XenotypeDef에 추가합니다. 설정 변경은 자동 저장 및 적용됩니다.");
+            y += 42f;
+            Widgets.Label(new Rect(0f, y, viewRect.width, 32f),
+                "효과 항목은 현재 로드된 모드의 Def를 기준으로 검색됩니다. 모드 목록을 변경했다면 게임을 재시작하세요.");
+
             Widgets.EndScrollView();
+
+            if (effectsChanged)
+                SaveAndApply();
         }
 
         public void SaveAndApply()
