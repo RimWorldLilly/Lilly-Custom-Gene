@@ -1,3 +1,8 @@
+1.1.18
+- Moved gene effect editing into the main Mod Options page.
+- Replaced the separate editor window with expandable/collapsible categories, global search and two-column option lists.
+- Effect changes now save and apply automatically when a setting is changed.
+
 1.1.17
 - Fixed checkbox rows intercepting clicks on the bottom close button in the race/xenotype picker and gene effect editor by reserving a dedicated footer area.
 
