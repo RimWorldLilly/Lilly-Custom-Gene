@@ -17,6 +17,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Implemented behavior
 
 - The options page has independent pickers for target pawn races and target xenotypes.
+- The options page embeds `GeneEffectSettingsUI` directly; gene effects are no longer opened in a separate full-screen window.
+- Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in two columns. A search automatically expands the first category containing a match.
+- Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null and ThingDef.race.Humanlike is true. Non-humanlike animals and mechanoids are excluded because they do not consistently use the human gene tracker.
 - Xenotype targets are discovered from DefDatabase<XenotypeDef>.
 - A selected XenotypeDef gets the custom GeneDef appended to its genes list, preserving the original list baseline.
@@ -39,7 +42,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
-| Source/UI/GeneEditorWindow.cs | Searchable category-based gene effect editor with numeric edit buffers and Def tooltips |
+| Source/UI/GeneEditorWindow.cs | Inline expandable gene-effect settings UI, search, two-column Def lists, numeric edit buffers and Def tooltips |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
 | Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
 
@@ -69,4 +72,5 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Recent UI layout fix
 
-- Both `TargetDefPickerWindow` and `GeneEditorWindow` reserve a 40-pixel footer for the built-in bottom close button. Do not extend their checkbox scroll rectangles into this footer; otherwise clicks on the close button can toggle the last visible option underneath.
+- `TargetDefPickerWindow` reserves a 40-pixel footer for the built-in bottom close button. Do not extend its checkbox scroll rectangle into this footer.
+- Gene effect configuration is no longer a window; it is part of the main Mod Options scroll view.
