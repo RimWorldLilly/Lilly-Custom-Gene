@@ -1,3 +1,6 @@
+1.1.21
+- Grouped Def-backed effect entries in the main settings UI by providing mod, using the same teal/cyan visual hierarchy as the target picker. Applies to stats, aptitudes, capacities, damage types, needs, hediffs and abilities.
+
 1.1.20
 - Styled mod-group headings in the race/xenotype picker with a tinted background, accent stripe and contrasting text; no extra source label is shown.
 
