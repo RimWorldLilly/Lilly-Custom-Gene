@@ -71,8 +71,11 @@ namespace Lilly.CustomGene.UI
 
             Rect scrollRect = new Rect(area.x, controlsY + 30f, area.width, area.height - 116f);
             const float rowHeight = 25f;
+            int sourceGroupCount = visible.Select(def => def.modContentPack?.Name ?? "Core")
+                .Distinct(StringComparer.Ordinal).Count();
+            float contentHeight = visible.Count * rowHeight + sourceGroupCount * 22f;
             Rect viewRect = new Rect(0f, 0f, scrollRect.width - 18f,
-                Mathf.Max(scrollRect.height, visible.Count * rowHeight + visible.Count * 22f / 12f));
+                Mathf.Max(scrollRect.height, contentHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
             float y = 0f;
