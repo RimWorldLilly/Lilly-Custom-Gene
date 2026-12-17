@@ -20,7 +20,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Xenotype targets are discovered from DefDatabase<XenotypeDef>.
 - A selected XenotypeDef gets the custom GeneDef appended to its genes list, preserving the original list baseline.
 - The PawnGenerator.GeneratePawn(PawnGenerationRequest) postfix applies the custom gene as a xenogene to generated pawns whose pawn.def.defName is selected.
-- Existing living pawns are checked when settings are applied.
+- Existing living pawns are checked when settings are applied and periodically by CustomGeneGameComponent, including after loading saved games.
 - Duplicate addition is prevented by checking pawn.genes.GenesListForReading.
 - The custom gene is not randomly chosen by the game.
 - Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records.
@@ -36,6 +36,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Settings/GeneValueSetting.cs | Serializable numeric, toggle and Boolean field settings |
 | Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, XenotypeDef integration and pawn application |
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
+| Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
 | Source/UI/GeneEditorWindow.cs | Searchable category-based gene effect editor |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
@@ -53,7 +54,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Race-targeted genes are added as xenogenes (AddGene(gene, true)). XenotypeDef targets use the game's native XenotypeDef gene application behavior.
 - Reflected numeric fields are public float and int instance fields; reflected Boolean fields have a separate use-override switch and value switch.
 - Dynamic Def lists initialize after core Defs become available. Restart after changing mod load order or enabled mods to refresh discovered entries.
-- Some appearance, age activation and cached systems may need a pawn regeneration or game reload to fully refresh.
+- Gene tracker recalculation is requested through the game's internal Notify_GenesChanged method after settings changes. Some appearance, age activation and other external caches may still need pawn regeneration or a game reload to fully refresh.
 
 ## Validation checklist
 
