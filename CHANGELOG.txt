@@ -1,3 +1,6 @@
+1.1.19
+- Fixed CS0103 caused by the removed IsSearchMatch helper still being referenced from IsVisible; search matching now uses the current search text directly.
+
 1.1.18
 - Corrected the expanded panel height and ensured global search opens the first category that actually contains a matching Def.
 - Moved gene effect editing into the main Mod Options page.
