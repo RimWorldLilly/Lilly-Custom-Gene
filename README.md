@@ -15,7 +15,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
-- Integrates the gene-effect editor into the main Mod Options page with expandable categories, global search, two-column lists and colored provider-mod group headers.
+- Integrates the gene-effect editor into the main Mod Options page with expandable categories, global search, full-width single-column lists and colored provider-mod group headers.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
 
 ## Compatibility
