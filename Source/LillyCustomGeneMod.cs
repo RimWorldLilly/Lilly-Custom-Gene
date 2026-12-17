@@ -3,6 +3,7 @@ using HarmonyLib;
 using Lilly.CustomGene.Gene;
 using Lilly.CustomGene.Settings;
 using Lilly.CustomGene.UI;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
