@@ -1,3 +1,8 @@
+1.0.3
+- Added a GameComponent scan so selected race targets also receive the custom gene when existing saves load and for pawns created through alternate generation paths.
+- Refreshes gene tracker caches after live GeneDef edits where possible.
+- Corrected target picker scroll content sizing for per-mod group headings.
+
 1.0.2
 - Initial RimWorld 1.7 implementation.
 - Added one configurable GeneDef and one XenotypeDef.
