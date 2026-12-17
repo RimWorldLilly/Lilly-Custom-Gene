@@ -13,6 +13,11 @@ namespace Lilly.CustomGene.UI
         private readonly LillyCustomGeneMod mod;
         private readonly bool xenotypeMode;
         private Vector2 scrollPosition;
+
+        private const float ModHeaderHeight = 25f;
+        private static readonly Color ModHeaderBackground = new Color(0.15f, 0.28f, 0.35f, 0.96f);
+        private static readonly Color ModHeaderAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
+        private static readonly Color ModHeaderText = new Color(0.88f, 0.96f, 0.98f, 1f);
         private string searchText = "";
 
         public TargetDefPickerWindow(LillyCustomGeneMod mod, bool xenotypeMode)
@@ -74,7 +79,7 @@ namespace Lilly.CustomGene.UI
             const float rowHeight = 25f;
             int sourceGroupCount = visible.Select(def => def.modContentPack?.Name ?? "Core")
                 .Distinct(StringComparer.Ordinal).Count();
-            float contentHeight = visible.Count * rowHeight + sourceGroupCount * 22f;
+            float contentHeight = visible.Count * rowHeight + sourceGroupCount * ModHeaderHeight;
             Rect viewRect = new Rect(0f, 0f, scrollRect.width - 18f,
                 Mathf.Max(scrollRect.height, contentHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
@@ -86,8 +91,8 @@ namespace Lilly.CustomGene.UI
                 string sourceMod = def.modContentPack?.Name ?? "Core";
                 if (!string.Equals(previousMod, sourceMod, StringComparison.Ordinal))
                 {
-                    Widgets.Label(new Rect(0f, y, viewRect.width, 22f), sourceMod);
-                    y += 22f;
+                    DrawModHeader(new Rect(0f, y, viewRect.width, ModHeaderHeight), sourceMod);
+                    y += ModHeaderHeight;
                     previousMod = sourceMod;
                 }
 
@@ -110,6 +115,19 @@ namespace Lilly.CustomGene.UI
                 y += rowHeight;
             }
             Widgets.EndScrollView();
+        }
+
+        private static void DrawModHeader(Rect rect, string modName)
+        {
+            // A tinted header makes the owning mod name look like a group title,
+            // while keeping actual selectable Def rows in the normal UI style.
+            Widgets.DrawBoxSolid(rect, ModHeaderBackground);
+            Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 4f, rect.height), ModHeaderAccent);
+
+            Color previousColor = GUI.color;
+            GUI.color = ModHeaderText;
+            Widgets.Label(new Rect(rect.x + 11f, rect.y + 1f, rect.width - 15f, rect.height - 2f), modName);
+            GUI.color = previousColor;
         }
 
         public override void PreClose()
