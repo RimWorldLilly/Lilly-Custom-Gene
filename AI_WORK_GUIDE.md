@@ -74,3 +74,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - `TargetDefPickerWindow` reserves a 40-pixel footer for the built-in bottom close button. Do not extend its checkbox scroll rectangle into this footer.
 - Gene effect configuration is no longer a window; it is part of the main Mod Options scroll view.
+
+## Search helper maintenance note
+
+- `GeneEffectSettingsUI.IsVisible` performs its own case-insensitive checks through `Contains`; do not reintroduce calls to a removed `IsSearchMatch` helper.
