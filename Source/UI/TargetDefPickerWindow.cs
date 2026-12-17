@@ -43,7 +43,7 @@ namespace Lilly.CustomGene.UI
 
             Rect searchRect = new Rect(area.x, area.y + 28f, area.width, 26f);
             searchText = Widgets.TextField(searchRect, searchText);
-            TooltipHandler.TipRegion(searchRect, "표시 이름, DefName, 출처 모드 이름 또는 PackageId 검색");
+            TooltipHandler.TipRegion(searchRect, "표시 이름, DefName, 모드 이름 또는 PackageId 검색");
 
             List<Def> defs = xenotypeMode
                 ? DefDatabase<XenotypeDef>.AllDefsListForReading.Cast<Def>().ToList()
@@ -110,7 +110,7 @@ namespace Lilly.CustomGene.UI
                     selected.RemoveAll(name => name == def.defName);
                     mod.SaveAndApply();
                 }
-                TooltipHandler.TipRegion(row, "DefName: " + def.defName + "\n출처: " + sourceMod
+                TooltipHandler.TipRegion(row, "DefName: " + def.defName + "\n모드: " + sourceMod
                     + "\nPackageId: " + (def.modContentPack?.PackageId ?? "Ludeon.Core"));
                 y += rowHeight;
             }
