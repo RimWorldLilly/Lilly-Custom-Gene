@@ -1,3 +1,6 @@
+1.1.22
+- Changed all main gene-effect item lists from two columns to full-width single-column rows so long labels and DefNames have more horizontal space.
+
 1.1.21
 - Grouped Def-backed effect entries in the main settings UI by providing mod, using the same teal/cyan visual hierarchy as the target picker. Applies to stats, aptitudes, capacities, damage types, needs, hediffs and abilities.
 
