@@ -261,9 +261,7 @@ namespace Lilly.CustomGene.UI
             const float headerHeight = 24f;
             const float rowHeight = 30f;
             const float groupGap = 7f;
-            float contentHeight = 0f;
-            foreach (var group in groups)
-                contentHeight += headerHeight + ((group.Count() + 1) / 2) * rowHeight + groupGap;
+            float contentHeight = groups.Sum(g => headerHeight + g.Count() * rowHeight + groupGap);
 
             Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
             float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
@@ -271,22 +269,16 @@ namespace Lilly.CustomGene.UI
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
             float y = 0f;
-            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
-            float valueWidth = Mathf.Min(90f, columnWidth * 0.38f);
+            float valueWidth = Mathf.Min(100f, viewRect.width * 0.24f);
             foreach (var group in groups)
             {
                 DrawModGroupHeader(new Rect(0f, y, viewRect.width, headerHeight), group.Key, group.Count());
                 y += headerHeight;
-                int i = 0;
                 foreach (var item in group)
                 {
                     GeneValueSetting entry = item.Setting;
                     TDef def = item.Def;
-                    int column = i % 2;
-                    int rowIndex = i / 2;
-                    float x = column * (columnWidth + ColumnGap);
-                    float rowY = y + rowIndex * rowHeight;
-                    Rect row = new Rect(x, rowY, columnWidth, 26f);
+                    Rect row = new Rect(0f, y, viewRect.width, 26f);
 
                     bool enabled = entry.Enabled;
                     Rect checkRect = new Rect(row.x, row.y, Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
@@ -301,7 +293,7 @@ namespace Lilly.CustomGene.UI
                     string bufferKey = category + ":" + entry.Key;
                     if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                         buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                    GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + i);
+                    GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + entry.Key);
                     string next = Widgets.TextField(valueRect, buffer);
                     numericBuffers[bufferKey] = next;
                     if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
@@ -316,9 +308,9 @@ namespace Lilly.CustomGene.UI
                         + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
                         + (def.modContentPack?.PackageId ?? "Ludeon.Core")
                         + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
-                    i++;
+                    y += rowHeight;
                 }
-                y += ((group.Count() + 1) / 2) * rowHeight + groupGap;
+                y += groupGap;
             }
             Widgets.EndScrollView();
         }
@@ -343,22 +335,16 @@ namespace Lilly.CustomGene.UI
 
             Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
             float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
-            int rowCount = (visible.Count + 1) / 2;
             const float rowHeight = 30f;
             Rect viewRect = new Rect(0f, 0f, contentWidth,
-                Mathf.Max(scrollRect.height, rowCount * rowHeight));
+                Mathf.Max(scrollRect.height, visible.Count * rowHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
-            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
-            float valueWidth = Mathf.Min(90f, columnWidth * 0.38f);
+            float valueWidth = Mathf.Min(100f, viewRect.width * 0.24f);
             for (int i = 0; i < visible.Count; i++)
             {
                 GeneValueSetting entry = visible[i];
-                int column = i % 2;
-                int rowIndex = i / 2;
-                float x = column * (columnWidth + ColumnGap);
-                float y = rowIndex * rowHeight;
-                Rect row = new Rect(x, y, columnWidth, 26f);
+                Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
 
                 bool enabled = entry.Enabled;
                 Widgets.CheckboxLabeled(new Rect(row.x, row.y,
@@ -374,7 +360,7 @@ namespace Lilly.CustomGene.UI
                 string bufferKey = "gene:" + entry.Key;
                 if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                     buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                GUI.SetNextControlName("LillyCustomGene_GeneField_" + i);
+                GUI.SetNextControlName("LillyCustomGene_GeneField_" + entry.Key);
                 string next = Widgets.TextField(valueRect, buffer);
                 numericBuffers[bufferKey] = next;
                 if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
@@ -398,22 +384,16 @@ namespace Lilly.CustomGene.UI
 
             Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
             float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
-            int rowCount = (visible.Count + 1) / 2;
             const float rowHeight = 30f;
             Rect viewRect = new Rect(0f, 0f, contentWidth,
-                Mathf.Max(scrollRect.height, rowCount * rowHeight));
+                Mathf.Max(scrollRect.height, visible.Count * rowHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
-            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
-            float valueWidth = Mathf.Min(82f, columnWidth * 0.35f);
+            float valueWidth = Mathf.Min(82f, viewRect.width * 0.22f);
             for (int i = 0; i < visible.Count; i++)
             {
                 GeneBoolFieldSetting entry = visible[i];
-                int column = i % 2;
-                int rowIndex = i / 2;
-                float x = column * (columnWidth + ColumnGap);
-                float y = rowIndex * rowHeight;
-                Rect row = new Rect(x, y, columnWidth, 26f);
+                Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
 
                 bool use = entry.UseOverride;
                 Widgets.CheckboxLabeled(new Rect(row.x, row.y,
@@ -455,7 +435,7 @@ namespace Lilly.CustomGene.UI
             const float headerHeight = 24f;
             const float rowHeight = 28f;
             const float groupGap = 7f;
-            float contentHeight = groups.Sum(g => headerHeight + ((g.Count() + 1) / 2) * rowHeight + groupGap);
+            float contentHeight = groups.Sum(g => headerHeight + g.Count() * rowHeight + groupGap);
 
             Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
             float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
@@ -463,20 +443,15 @@ namespace Lilly.CustomGene.UI
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
             float y = 0f;
-            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
             foreach (var group in groups)
             {
                 DrawModGroupHeader(new Rect(0f, y, viewRect.width, headerHeight), group.Key, group.Count());
                 y += headerHeight;
-                int i = 0;
                 foreach (var item in group)
                 {
                     GeneToggleSetting entry = item.Setting;
                     TDef def = item.Def;
-                    int column = i % 2;
-                    int rowIndex = i / 2;
-                    float x = column * (columnWidth + ColumnGap);
-                    Rect row = new Rect(x, y + rowIndex * rowHeight, columnWidth, 25f);
+                    Rect row = new Rect(0f, y, viewRect.width, 25f);
 
                     bool enabled = entry.Enabled;
                     Widgets.CheckboxLabeled(row, label(def) + " [" + entry.DefName + "]", ref enabled);
@@ -489,9 +464,9 @@ namespace Lilly.CustomGene.UI
                     TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n모드: "
                         + (def.modContentPack?.Name ?? "Core")
                         + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
-                    i++;
+                    y += rowHeight;
                 }
-                y += ((group.Count() + 1) / 2) * rowHeight + groupGap;
+                y += groupGap;
             }
             Widgets.EndScrollView();
         }
