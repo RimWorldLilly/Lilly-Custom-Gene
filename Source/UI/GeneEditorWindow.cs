@@ -55,7 +55,8 @@ namespace Lilly.CustomGene.UI
             Widgets.Label(new Rect(area.x, area.y + 31f, area.width, 24f),
                 "체크한 항목만 유전자에 적용됩니다. 숫자는 해당 유전자 필드의 실제 값으로 사용합니다.");
 
-            Rect contentRect = new Rect(area.x, area.y + 59f, area.width, area.height - 59f);
+            // Leave a dedicated footer for Window's native close button; keep checkbox rows out of it.
+            Rect contentRect = new Rect(area.x, area.y + 59f, area.width, area.height - 99f);
             switch (category)
             {
                 case 0: DrawValueList(contentRect, mod.Settings.StatOffsets, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
