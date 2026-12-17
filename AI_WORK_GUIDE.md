@@ -19,6 +19,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The options page has independent pickers for target pawn races and target xenotypes.
 - The options page embeds `GeneEffectSettingsUI` directly; gene effects are no longer opened in a separate full-screen window.
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in two columns. A search automatically expands the first category containing a match.
+- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) are grouped by their providing mod. Group headings use the same dark-teal background, cyan accent stripe and light text as the target picker; the heading itself is not selectable.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null and ThingDef.race.Humanlike is true. Non-humanlike animals and mechanoids are excluded because they do not consistently use the human gene tracker.
 - Xenotype targets are discovered from DefDatabase<XenotypeDef>.
