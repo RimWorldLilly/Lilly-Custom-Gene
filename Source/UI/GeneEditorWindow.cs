@@ -10,12 +10,24 @@ using Verse;
 
 namespace Lilly.CustomGene.UI
 {
-    public sealed class GeneEditorWindow : Window
+    /// <summary>
+    /// Draws the gene effect editor inline inside the mod settings page.
+    /// It is deliberately not a Window: category content is part of the main options scroll area.
+    /// </summary>
+    public sealed class GeneEffectSettingsUI
     {
+        private const float HeaderHeight = 28f;
+        private const float HeaderSpacing = 4f;
+        private const float ExpandedHeight = 252f;
+        private const float ColumnGap = 12f;
+
         private readonly LillyCustomGeneMod mod;
         private Vector2 scrollPosition;
         private string searchText = "";
-        private int category;
+        private string previousSearchText = "";
+        private int expandedCategory = 0;
+        private bool settingsChanged;
+
         private readonly Dictionary<string, string> numericBuffers =
             new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -26,120 +38,272 @@ namespace Lilly.CustomGene.UI
             "질병·부상 면역", "상태 발생 차단", "능력 부여"
         };
 
-        public GeneEditorWindow(LillyCustomGeneMod mod)
+        public GeneEffectSettingsUI(LillyCustomGeneMod mod)
         {
             this.mod = mod;
-            doCloseX = true;
-            doCloseButton = true;
-            draggable = false;
-            resizeable = false;
-            absorbInputAroundWindow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(global::Verse.UI.screenWidth, global::Verse.UI.screenHeight);
-        protected override float Margin => 0f;
+        public float GetHeight()
+        {
+            return 58f + Categories.Length * (HeaderHeight + HeaderSpacing)
+                + (expandedCategory >= 0 ? ExpandedHeight + 8f : 0f);
+        }
 
-        public override void DoWindowContents(Rect inRect)
+        /// <returns>True when a setting value changed and needs to be saved/applied.</returns>
+        public bool Draw(Rect rect)
         {
             mod.Settings.EnsureDefaults();
-            Widgets.DrawMenuSection(inRect);
-            Rect area = inRect.ContractedBy(8f);
+            settingsChanged = false;
 
-            if (Widgets.ButtonText(new Rect(area.x, area.y, 210f, 27f), Categories[category] + " ▼"))
-                ShowCategoryMenu();
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 24f), "커스텀 유전자 효과");
+            float y = rect.y + 26f;
 
-            Rect searchRect = new Rect(area.x + 218f, area.y, Mathf.Max(100f, area.width - 218f), 27f);
-            searchText = Widgets.TextField(searchRect, searchText);
-            TooltipHandler.TipRegion(searchRect, "표시 이름, DefName 또는 GeneDef 필드명 검색");
-
-            Widgets.Label(new Rect(area.x, area.y + 31f, area.width, 24f),
-                "체크한 항목만 유전자에 적용됩니다. 숫자는 해당 유전자 필드의 실제 값으로 사용합니다.");
-
-            // Leave a dedicated footer for Window's native close button; keep checkbox rows out of it.
-            Rect contentRect = new Rect(area.x, area.y + 59f, area.width, area.height - 99f);
-            switch (category)
+            Rect searchRect = new Rect(rect.x, y, Mathf.Max(80f, rect.width - 60f), 26f);
+            string newSearch = Widgets.TextField(searchRect, searchText);
+            if (!string.Equals(newSearch, searchText, StringComparison.Ordinal))
             {
-                case 0: DrawValueList(contentRect, mod.Settings.StatOffsets, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 1: DrawValueList(contentRect, mod.Settings.StatFactors, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 2: DrawValueList(contentRect, mod.Settings.Aptitudes, DefDatabase<SkillDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 3: DrawValueList(contentRect, mod.Settings.CapacityOffsets, DefDatabase<PawnCapacityDef>.AllDefsListForReading, x => x.defName, x => x.GetLabelFor().ToString()); break;
-                case 4: DrawValueList(contentRect, mod.Settings.DamageFactors, DefDatabase<DamageDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 5: DrawNumericFields(contentRect); break;
-                case 6: DrawBooleanFields(contentRect); break;
-                case 7: DrawToggleList(contentRect, mod.Settings.EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 8: DrawToggleList(contentRect, mod.Settings.DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 9: DrawToggleList(contentRect, mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 10: DrawToggleList(contentRect, mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
-                case 11: DrawToggleList(contentRect, mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString()); break;
+                searchText = newSearch;
+                scrollPosition = Vector2.zero;
             }
-        }
 
-        public override void PreClose()
-        {
-            base.PreClose();
-            mod.SaveAndApply();
-        }
+            if (Widgets.ButtonText(new Rect(rect.xMax - 54f, y, 54f, 26f), "지우기"))
+            {
+                searchText = "";
+                scrollPosition = Vector2.zero;
+            }
+            TooltipHandler.TipRegion(searchRect, "표시 이름, DefName, 모드 이름 또는 GeneDef 필드명 검색");
 
-        private void ShowCategoryMenu()
-        {
-            var options = new List<FloatMenuOption>();
+            if (!string.Equals(previousSearchText, searchText, StringComparison.Ordinal))
+            {
+                previousSearchText = searchText;
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    int firstMatch = FindFirstCategoryWithMatches();
+                    if (firstMatch >= 0 && firstMatch != expandedCategory)
+                    {
+                        expandedCategory = firstMatch;
+                        scrollPosition = Vector2.zero;
+                    }
+                }
+            }
+
+            y += 30f;
+            Widgets.Label(new Rect(rect.x, y, rect.width, 22f),
+                "체크한 항목만 적용됩니다. 각 카테고리를 눌러 펼치거나 접을 수 있습니다.");
+            y += 26f;
+
             for (int i = 0; i < Categories.Length; i++)
             {
-                int captured = i;
-                options.Add(new FloatMenuOption(Categories[i], () =>
+                int selectedCount = GetSelectedCount(i);
+                string marker = expandedCategory == i ? "▼ " : "▶ ";
+                string buttonLabel = marker + Categories[i] + "    (선택 " + selectedCount + "개)";
+                if (Widgets.ButtonText(new Rect(rect.x, y, rect.width, HeaderHeight), buttonLabel))
                 {
-                    category = captured;
+                    expandedCategory = expandedCategory == i ? -1 : i;
                     scrollPosition = Vector2.zero;
-                }));
+                }
+
+                y += HeaderHeight + HeaderSpacing;
+                if (expandedCategory == i)
+                {
+                    Rect bodyRect = new Rect(rect.x + 6f, y, Mathf.Max(0f, rect.width - 12f), ExpandedHeight);
+                    DrawCategoryBody(bodyRect, i);
+                    y += ExpandedHeight + 8f;
+                }
             }
-            Find.WindowStack.Add(new FloatMenu(options));
+
+            return settingsChanged;
         }
 
-        private void DrawValueList<TDef>(Rect rect, List<GeneValueSetting> settings, List<TDef> defs,
+        private void DrawCategoryBody(Rect rect, int category)
+        {
+            switch (category)
+            {
+                case 0:
+                    DrawValueList(rect, mod.Settings.StatOffsets, DefDatabase<StatDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString(), category);
+                    break;
+                case 1:
+                    DrawValueList(rect, mod.Settings.StatFactors, DefDatabase<StatDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString(), category);
+                    break;
+                case 2:
+                    DrawValueList(rect, mod.Settings.Aptitudes, DefDatabase<SkillDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString(), category);
+                    break;
+                case 3:
+                    DrawValueList(rect, mod.Settings.CapacityOffsets, DefDatabase<PawnCapacityDef>.AllDefsListForReading,
+                        x => x.defName, x => x.GetLabelFor().ToString(), category);
+                    break;
+                case 4:
+                    DrawValueList(rect, mod.Settings.DamageFactors, DefDatabase<DamageDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString(), category);
+                    break;
+                case 5:
+                    DrawNumericFields(rect);
+                    break;
+                case 6:
+                    DrawBooleanFields(rect);
+                    break;
+                case 7:
+                    DrawToggleList(rect, mod.Settings.EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString());
+                    break;
+                case 8:
+                    DrawToggleList(rect, mod.Settings.DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString());
+                    break;
+                case 9:
+                    DrawToggleList(rect, mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString());
+                    break;
+                case 10:
+                    DrawToggleList(rect, mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString());
+                    break;
+                case 11:
+                    DrawToggleList(rect, mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString());
+                    break;
+            }
+        }
+
+        private int FindFirstCategoryWithMatches()
+        {
+            for (int i = 0; i < Categories.Length; i++)
+                if (GetVisibleCount(i) > 0)
+                    return i;
+            return -1;
+        }
+
+        private int GetVisibleCount(int category)
+        {
+            switch (category)
+            {
+                case 0: return CountValueList(mod.Settings.StatOffsets, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 1: return CountValueList(mod.Settings.StatFactors, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 2: return CountValueList(mod.Settings.Aptitudes, DefDatabase<SkillDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 3: return CountValueList(mod.Settings.CapacityOffsets, DefDatabase<PawnCapacityDef>.AllDefsListForReading, x => x.defName, x => x.GetLabelFor().ToString());
+                case 4: return CountValueList(mod.Settings.DamageFactors, DefDatabase<DamageDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 5: return mod.Settings.NumericGeneFields.Count(x => x != null && IsVisible(x.Key, x.Key, null));
+                case 6: return mod.Settings.BooleanGeneFields.Count(x => x != null && IsVisible(x.FieldName, x.FieldName, null));
+                case 7: return CountToggleList(mod.Settings.EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 8: return CountToggleList(mod.Settings.DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 9: return CountToggleList(mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 10: return CountToggleList(mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 11: return CountToggleList(mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                default: return 0;
+            }
+        }
+
+        private int GetSelectedCount(int category)
+        {
+            switch (category)
+            {
+                case 0: return CountEnabled(mod.Settings.StatOffsets);
+                case 1: return CountEnabled(mod.Settings.StatFactors);
+                case 2: return CountEnabled(mod.Settings.Aptitudes);
+                case 3: return CountEnabled(mod.Settings.CapacityOffsets);
+                case 4: return CountEnabled(mod.Settings.DamageFactors);
+                case 5: return CountEnabled(mod.Settings.NumericGeneFields);
+                case 6: return mod.Settings.BooleanGeneFields.Count(x => x != null && x.UseOverride);
+                case 7: return CountToggleEnabled(mod.Settings.EnabledNeeds);
+                case 8: return CountToggleEnabled(mod.Settings.DisabledNeeds);
+                case 9: return CountToggleEnabled(mod.Settings.ImmuneHediffs);
+                case 10: return CountToggleEnabled(mod.Settings.PreventHediffs);
+                case 11: return CountToggleEnabled(mod.Settings.Abilities);
+                default: return 0;
+            }
+        }
+
+        private static int CountEnabled(List<GeneValueSetting> settings)
+        {
+            return settings.Count(x => x != null && x.Enabled);
+        }
+
+        private static int CountToggleEnabled(List<GeneToggleSetting> settings)
+        {
+            return settings.Count(x => x != null && x.Enabled);
+        }
+
+        private static int CountValueList<TDef>(List<GeneValueSetting> settings, List<TDef> defs,
             Func<TDef, string> key, Func<TDef, string> label) where TDef : Def
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
+            return settings.Count(x => x != null && lookup.TryGetValue(x.Key, out TDef def)
+                && IsSearchMatch(label(def), x.Key, def.modContentPack?.Name, def.description, null));
+        }
+
+        private int CountToggleList<TDef>(List<GeneToggleSetting> settings, List<TDef> defs,
+            Func<TDef, string> key, Func<TDef, string> label) where TDef : Def
+        {
+            var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
+            return settings.Count(x => x != null && lookup.TryGetValue(x.DefName, out TDef def)
+                && IsVisible(label(def), x.DefName, def.modContentPack?.Name, def.description));
+        }
+
+        private void DrawValueList<TDef>(Rect rect, List<GeneValueSetting> settings, List<TDef> defs,
+            Func<TDef, string> key, Func<TDef, string> label, int category) where TDef : Def
+        {
+            var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
             List<GeneValueSetting> visible = settings
-                .Where(x => x != null && lookup.ContainsKey(x.Key)
-                    && IsVisible(label(lookup[x.Key]), x.Key, lookup[x.Key].modContentPack?.Name, lookup[x.Key].description))
+                .Where(x => x != null && lookup.TryGetValue(x.Key, out TDef def)
+                    && IsVisible(label(def), x.Key, def.modContentPack?.Name, def.description))
                 .OrderBy(x => label(lookup[x.Key]), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.Key, StringComparer.Ordinal).ToList();
 
-            int enabledCount = settings.Count(x => x != null && x.Enabled);
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 22f),
+            int enabledCount = CountEnabled(settings);
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
                 "로드된 Def " + defs.Count + "개  |  검색 결과 " + visible.Count + "개  |  선택 " + enabledCount + "개");
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 25f, rect.width, rect.height - 25f);
-            Rect viewRect = new Rect(0f, 0f, scrollRect.width - 20f, Mathf.Max(scrollRect.height, visible.Count * 27f));
+            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            int rowCount = (visible.Count + 1) / 2;
+            float rowHeight = 30f;
+            Rect viewRect = new Rect(0f, 0f, contentWidth,
+                Mathf.Max(scrollRect.height, rowCount * rowHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
-            float y = 0f;
-            const float valueWidth = 110f;
-            foreach (GeneValueSetting entry in visible)
+            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
+            float valueWidth = Mathf.Min(90f, columnWidth * 0.38f);
+            for (int i = 0; i < visible.Count; i++)
             {
+                GeneValueSetting entry = visible[i];
                 TDef def = lookup[entry.Key];
-                Rect row = new Rect(0f, y, viewRect.width, 25f);
+                int column = i % 2;
+                int rowIndex = i / 2;
+                float x = column * (columnWidth + ColumnGap);
+                float y = rowIndex * rowHeight;
+                Rect row = new Rect(x, y, columnWidth, 26f);
+
                 bool enabled = entry.Enabled;
-                Widgets.CheckboxLabeled(new Rect(row.x, row.y, row.width - valueWidth - 8f, row.height),
-                    label(def) + " [" + entry.Key + "]", ref enabled);
-                entry.Enabled = enabled;
+                Rect checkRect = new Rect(row.x, row.y, Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
+                Widgets.CheckboxLabeled(checkRect, label(def) + " [" + entry.Key + "]", ref enabled);
+                if (enabled != entry.Enabled)
+                {
+                    entry.Enabled = enabled;
+                    settingsChanged = true;
+                }
 
                 Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
                 string bufferKey = category + ":" + entry.Key;
                 if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                     buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                GUI.SetNextControlName("LillyCustomGene_Value_" + bufferKey);
+                GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + i);
                 string next = Widgets.TextField(valueRect, buffer);
                 numericBuffers[bufferKey] = next;
                 if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
-                    && !float.IsNaN(parsed) && !float.IsInfinity(parsed))
+                    && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
+                    && Math.Abs(parsed - entry.Value) > 0.000001f)
+                {
                     entry.Value = parsed;
+                    settingsChanged = true;
+                }
 
                 TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n출처: "
                     + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
                     + (def.modContentPack?.PackageId ?? "Ludeon.Core")
                     + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
-                y += 27f;
             }
             Widgets.EndScrollView();
         }
@@ -149,30 +313,52 @@ namespace Lilly.CustomGene.UI
             List<GeneValueSetting> visible = mod.Settings.NumericGeneFields
                 .Where(x => x != null && IsVisible(x.Key, x.Key, null))
                 .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase).ToList();
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 22f), "GeneDef 숫자 필드 " + visible.Count + "개");
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
+                "GeneDef 숫자 필드 " + visible.Count + "개");
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 25f, rect.width, rect.height - 25f);
-            Rect viewRect = new Rect(0f, 0f, scrollRect.width - 20f, Mathf.Max(scrollRect.height, visible.Count * 27f));
+            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            int rowCount = (visible.Count + 1) / 2;
+            const float rowHeight = 30f;
+            Rect viewRect = new Rect(0f, 0f, contentWidth,
+                Mathf.Max(scrollRect.height, rowCount * rowHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
-            float y = 0f;
-            foreach (GeneValueSetting entry in visible)
+
+            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
+            float valueWidth = Mathf.Min(90f, columnWidth * 0.38f);
+            for (int i = 0; i < visible.Count; i++)
             {
-                Rect row = new Rect(0f, y, viewRect.width, 25f);
+                GeneValueSetting entry = visible[i];
+                int column = i % 2;
+                int rowIndex = i / 2;
+                float x = column * (columnWidth + ColumnGap);
+                float y = rowIndex * rowHeight;
+                Rect row = new Rect(x, y, columnWidth, 26f);
+
                 bool enabled = entry.Enabled;
-                Widgets.CheckboxLabeled(new Rect(row.x, row.y, row.width - 120f, row.height),
+                Widgets.CheckboxLabeled(new Rect(row.x, row.y,
+                    Mathf.Max(24f, row.width - valueWidth - 8f), row.height),
                     entry.Key + " [" + FieldTypeName(entry.Key) + "]", ref enabled);
-                entry.Enabled = enabled;
-                Rect valueRect = new Rect(row.xMax - 110f, row.y, 110f, 24f);
+                if (enabled != entry.Enabled)
+                {
+                    entry.Enabled = enabled;
+                    settingsChanged = true;
+                }
+
+                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
                 string bufferKey = "gene:" + entry.Key;
                 if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                     buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                GUI.SetNextControlName("LillyCustomGene_GeneField_" + entry.Key);
+                GUI.SetNextControlName("LillyCustomGene_GeneField_" + i);
                 string next = Widgets.TextField(valueRect, buffer);
                 numericBuffers[bufferKey] = next;
                 if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
-                    && !float.IsNaN(value) && !float.IsInfinity(value))
+                    && !float.IsNaN(value) && !float.IsInfinity(value)
+                    && Math.Abs(value - entry.Value) > 0.000001f)
+                {
                     entry.Value = value;
-                y += 27f;
+                    settingsChanged = true;
+                }
             }
             Widgets.EndScrollView();
         }
@@ -182,24 +368,46 @@ namespace Lilly.CustomGene.UI
             List<GeneBoolFieldSetting> visible = mod.Settings.BooleanGeneFields
                 .Where(x => x != null && IsVisible(x.FieldName, x.FieldName, null))
                 .OrderBy(x => x.FieldName, StringComparer.OrdinalIgnoreCase).ToList();
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 22f), "GeneDef Boolean 필드 " + visible.Count + "개");
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
+                "GeneDef Boolean 필드 " + visible.Count + "개");
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 25f, rect.width, rect.height - 25f);
-            Rect viewRect = new Rect(0f, 0f, scrollRect.width - 20f, Mathf.Max(scrollRect.height, visible.Count * 27f));
+            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            int rowCount = (visible.Count + 1) / 2;
+            const float rowHeight = 30f;
+            Rect viewRect = new Rect(0f, 0f, contentWidth,
+                Mathf.Max(scrollRect.height, rowCount * rowHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
-            float y = 0f;
-            foreach (GeneBoolFieldSetting entry in visible)
+
+            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
+            float valueWidth = Mathf.Min(82f, columnWidth * 0.35f);
+            for (int i = 0; i < visible.Count; i++)
             {
-                Rect row = new Rect(0f, y, viewRect.width, 25f);
+                GeneBoolFieldSetting entry = visible[i];
+                int column = i % 2;
+                int rowIndex = i / 2;
+                float x = column * (columnWidth + ColumnGap);
+                float y = rowIndex * rowHeight;
+                Rect row = new Rect(x, y, columnWidth, 26f);
+
                 bool use = entry.UseOverride;
-                Widgets.CheckboxLabeled(new Rect(row.x, row.y, row.width - 190f, row.height),
-                    entry.FieldName + " 설정 사용", ref use);
-                entry.UseOverride = use;
+                Widgets.CheckboxLabeled(new Rect(row.x, row.y,
+                    Mathf.Max(24f, row.width - valueWidth - 8f), row.height),
+                    entry.FieldName + " 사용", ref use);
+                if (use != entry.UseOverride)
+                {
+                    entry.UseOverride = use;
+                    settingsChanged = true;
+                }
+
                 bool value = entry.Value;
-                Widgets.CheckboxLabeled(new Rect(row.xMax - 180f, row.y, 180f, row.height),
-                    value ? "값: True" : "값: False", ref value);
-                entry.Value = value;
-                y += 27f;
+                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, row.height);
+                Widgets.CheckboxLabeled(valueRect, value ? "True" : "False", ref value);
+                if (value != entry.Value)
+                {
+                    entry.Value = value;
+                    settingsChanged = true;
+                }
             }
             Widgets.EndScrollView();
         }
@@ -209,33 +417,48 @@ namespace Lilly.CustomGene.UI
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
             List<GeneToggleSetting> visible = settings
-                .Where(x => x != null && lookup.ContainsKey(x.DefName)
-                    && IsVisible(label(lookup[x.DefName]), x.DefName, lookup[x.DefName].modContentPack?.Name, lookup[x.DefName].description))
+                .Where(x => x != null && lookup.TryGetValue(x.DefName, out TDef def)
+                    && IsVisible(label(def), x.DefName, def.modContentPack?.Name, def.description))
                 .OrderBy(x => label(lookup[x.DefName]), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.DefName, StringComparer.Ordinal).ToList();
 
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 22f),
-                "검색 결과 " + visible.Count + "개  |  선택 " + settings.Count(x => x != null && x.Enabled) + "개");
-            Rect scrollRect = new Rect(rect.x, rect.y + 25f, rect.width, rect.height - 25f);
-            Rect viewRect = new Rect(0f, 0f, scrollRect.width - 20f, Mathf.Max(scrollRect.height, visible.Count * 26f));
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
+                "검색 결과 " + visible.Count + "개  |  선택 " + CountToggleEnabled(settings) + "개");
+            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            int rowCount = (visible.Count + 1) / 2;
+            const float rowHeight = 28f;
+            Rect viewRect = new Rect(0f, 0f, contentWidth,
+                Mathf.Max(scrollRect.height, rowCount * rowHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
-            float y = 0f;
-            foreach (GeneToggleSetting entry in visible)
+
+            float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
+            for (int i = 0; i < visible.Count; i++)
             {
+                GeneToggleSetting entry = visible[i];
                 TDef def = lookup[entry.DefName];
+                int column = i % 2;
+                int rowIndex = i / 2;
+                float x = column * (columnWidth + ColumnGap);
+                float y = rowIndex * rowHeight;
+                Rect row = new Rect(x, y, columnWidth, 25f);
+
                 bool enabled = entry.Enabled;
-                Rect row = new Rect(0f, y, viewRect.width, 24f);
                 Widgets.CheckboxLabeled(row, label(def) + " [" + entry.DefName + "]", ref enabled);
-                entry.Enabled = enabled;
+                if (enabled != entry.Enabled)
+                {
+                    entry.Enabled = enabled;
+                    settingsChanged = true;
+                }
+
                 TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n출처: "
                     + (def.modContentPack?.Name ?? "Core")
                     + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
-                y += 26f;
             }
             Widgets.EndScrollView();
         }
 
-        private string FieldTypeName(string fieldName)
+        private static string FieldTypeName(string fieldName)
         {
             FieldInfo field = typeof(GeneDef).GetField(fieldName, BindingFlags.Instance | BindingFlags.Public);
             return field?.FieldType.Name ?? "unknown";
@@ -243,9 +466,16 @@ namespace Lilly.CustomGene.UI
 
         private bool IsVisible(string label, string defName, string modName, string description = null)
         {
-            if (string.IsNullOrWhiteSpace(searchText)) return true;
-            return Contains(label, searchText) || Contains(defName, searchText)
-                || Contains(modName, searchText) || Contains(description, searchText);
+            return IsSearchMatch(label, defName, modName, description, searchText);
+        }
+
+        private static bool IsSearchMatch(string label, string defName, string modName,
+            string description, string search)
+        {
+            if (string.IsNullOrWhiteSpace(search))
+                return true;
+            return Contains(label, search) || Contains(defName, search)
+                || Contains(modName, search) || Contains(description, search);
         }
 
         private static bool Contains(string source, string value)
