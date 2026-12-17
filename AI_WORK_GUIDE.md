@@ -25,7 +25,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The custom gene is not randomly chosen by the game.
 - Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records. NeedDef can be selected for either enablesNeeds or disablesNeeds.
 - Public numeric and Boolean instance fields on GeneDef are reflected into editable settings.
-- GeneDef changes restore the captured XML baseline, then apply enabled entries. Enabled and disabled NeedDef lists both support checkbox selection.
+- GeneDef changes restore the captured XML baseline, then apply enabled entries. Enabled and disabled NeedDef lists both support checkbox selection and are serialized independently.
 
 ## Source layout
 

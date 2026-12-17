@@ -13,7 +13,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Prevents duplicate addition to pawns.
 - Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, immune/prevented hediffs and abilities.
 - Reflects supported public numeric and Boolean fields on GeneDef.
-- Supports enabling and disabling NeedDef entries independently.
+- Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
 
 ## Compatibility

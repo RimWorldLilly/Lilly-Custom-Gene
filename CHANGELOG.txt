@@ -1,27 +1,4 @@
-1.1.13
-- Added Korean translations for the custom GeneDef and XenotypeDef.
-- Removed the hard .NET SDK 10 version gate from Build.bat; the project remains net10.0 and uses the installed dotnet SDK.
-- Added Def descriptions to option searches and tooltips.
-- Incremented the minor version for the additional gene configuration features.
+1.1.14
+- Fixed ModSettings serialization for enabled NeedDef entries.
+- Matched the selected-race count to the humanlike-only target picker.
 
-1.1.12
-- Restricted ThingDef race selection to humanlike pawn races that support the Biotech gene tracker.
-
-1.1.11
-- Added GeneDef.enablesNeeds support with automatic NeedDef discovery and checkboxes.
-- Changed Def discovery completion to a session-only flag so new mod Defs are discovered on each game launch.
-- Limited numeric and Boolean reflection to fields declared directly on GeneDef.
-- Kept the periodic pawn scan lightweight and refreshed gene caches only after explicit option changes.
-
-1.0.10
-- Added existing-save and alternate-generation coverage with a lightweight 250-tick GameComponent scan.
-- Limited private gene-cache refresh to explicit settings updates rather than periodic scans.
-- Added stable numeric text buffers so decimal and negative values can be entered reliably.
-- Corrected target picker scroll sizing for per-mod group headings.
-
-1.0.2
-- Initial RimWorld 1.7 implementation.
-- Added one configurable GeneDef and one XenotypeDef.
-- Added ThingDef race and XenotypeDef target selectors.
-- Added dynamic discovery for gene values and loaded Def types.
-- Added ModSettings persistence and Korean configuration windows.

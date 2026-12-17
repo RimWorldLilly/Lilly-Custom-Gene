@@ -37,6 +37,7 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref DamageFactors, "damageFactors", LookMode.Deep);
             Scribe_Collections.Look(ref NumericGeneFields, "numericGeneFields", LookMode.Deep);
             Scribe_Collections.Look(ref BooleanGeneFields, "booleanGeneFields", LookMode.Deep);
+            Scribe_Collections.Look(ref EnabledNeeds, "enabledNeeds", LookMode.Deep);
             Scribe_Collections.Look(ref DisabledNeeds, "disabledNeeds", LookMode.Deep);
             Scribe_Collections.Look(ref ImmuneHediffs, "immuneHediffs", LookMode.Deep);
             Scribe_Collections.Look(ref PreventHediffs, "preventHediffs", LookMode.Deep);

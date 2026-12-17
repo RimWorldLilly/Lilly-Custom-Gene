@@ -56,7 +56,7 @@ namespace Lilly.CustomGene
             y += 38f;
 
             int raceCount = Settings.SelectedRaceDefNames.Count(name =>
-                DefDatabase<ThingDef>.GetNamedSilentFail(name)?.race != null);
+                DefDatabase<ThingDef>.GetNamedSilentFail(name)?.race?.Humanlike == true);
             int xenotypeCount = Settings.SelectedXenotypeDefNames.Count(name =>
                 DefDatabase<XenotypeDef>.GetNamedSilentFail(name) != null);
             Widgets.Label(new Rect(0f, y, viewRect.width, 25f),
