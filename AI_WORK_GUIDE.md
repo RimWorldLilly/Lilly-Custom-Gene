@@ -66,3 +66,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 5. Edit one StatDef offset, one aptitude and one GeneDef scalar; verify only enabled fields change.
 6. Toggle options off and verify the original XML baseline is restored after SaveAndApply.
 7. Verify that no gene is injected when Biotech is inactive.
+
+## Recent UI layout fix
+
+- Both `TargetDefPickerWindow` and `GeneEditorWindow` reserve a 40-pixel footer for the built-in bottom close button. Do not extend their checkbox scroll rectangles into this footer; otherwise clicks on the close button can toggle the last visible option underneath.
