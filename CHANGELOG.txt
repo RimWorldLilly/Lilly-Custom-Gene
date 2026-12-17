@@ -1,3 +1,6 @@
+1.1.17
+- Fixed checkbox rows intercepting clicks on the bottom close button in the race/xenotype picker and gene effect editor by reserving a dedicated footer area.
+
 1.1.16
 - Fixed CS0246 for XenotypeDef in LillyCustomGeneMod.cs by importing the RimWorld namespace.
 
