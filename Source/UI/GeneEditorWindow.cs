@@ -16,6 +16,8 @@ namespace Lilly.CustomGene.UI
         private Vector2 scrollPosition;
         private string searchText = "";
         private int category;
+        private readonly Dictionary<string, string> numericBuffers =
+            new Dictionary<string, string>(StringComparer.Ordinal);
 
         private static readonly string[] Categories =
         {
@@ -82,7 +84,11 @@ namespace Lilly.CustomGene.UI
             for (int i = 0; i < Categories.Length; i++)
             {
                 int captured = i;
-                options.Add(new FloatMenuOption(Categories[i], () => category = captured));
+                options.Add(new FloatMenuOption(Categories[i], () =>
+                {
+                    category = captured;
+                    scrollPosition = Vector2.zero;
+                }));
             }
             Find.WindowStack.Add(new FloatMenu(options));
         }
@@ -117,8 +123,12 @@ namespace Lilly.CustomGene.UI
                 entry.Enabled = enabled;
 
                 Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
-                GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + entry.Key);
-                string next = Widgets.TextField(valueRect, entry.Value.ToString("0.###", CultureInfo.InvariantCulture));
+                string bufferKey = category + ":" + entry.Key;
+                if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                    buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
+                GUI.SetNextControlName("LillyCustomGene_Value_" + bufferKey);
+                string next = Widgets.TextField(valueRect, buffer);
+                numericBuffers[bufferKey] = next;
                 if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
                     && !float.IsNaN(parsed) && !float.IsInfinity(parsed))
                     entry.Value = parsed;
@@ -150,7 +160,12 @@ namespace Lilly.CustomGene.UI
                     entry.Key + " [" + FieldTypeName(entry.Key) + "]", ref enabled);
                 entry.Enabled = enabled;
                 Rect valueRect = new Rect(row.xMax - 110f, row.y, 110f, 24f);
-                string next = Widgets.TextField(valueRect, entry.Value.ToString("0.###", CultureInfo.InvariantCulture));
+                string bufferKey = "gene:" + entry.Key;
+                if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                    buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
+                GUI.SetNextControlName("LillyCustomGene_GeneField_" + entry.Key);
+                string next = Widgets.TextField(valueRect, buffer);
+                numericBuffers[bufferKey] = next;
                 if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
                     && !float.IsNaN(value) && !float.IsInfinity(value))
                     entry.Value = value;

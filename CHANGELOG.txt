@@ -1,12 +1,7 @@
-1.0.3
-- Added a GameComponent scan so selected race targets also receive the custom gene when existing saves load and for pawns created through alternate generation paths.
-- Refreshes gene tracker caches after live GeneDef edits where possible.
-- Corrected target picker scroll content sizing for per-mod group headings.
+1.0.10
+- Added existing-save and alternate-generation coverage with a lightweight 250-tick GameComponent scan.
+- Limited private gene-cache refresh to explicit settings updates rather than periodic scans.
+- Added stable numeric text buffers so decimal and negative values can be entered reliably.
+- Corrected target picker scroll sizing and category-switch scroll reset.
+- Completed the initial source, build, README and AI handoff documentation.
 
-1.0.2
-- Initial RimWorld 1.7 implementation.
-- Added one configurable GeneDef and one XenotypeDef.
-- Added ThingDef race and XenotypeDef target selectors.
-- Added automatic gene application to selected xenotypes and newly generated pawns of selected races.
-- Added dynamic GeneDef, StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef option discovery.
-- Added ModSettings persistence and Korean configuration windows.

@@ -63,7 +63,7 @@ namespace Lilly.CustomGene.Gene
             ApplyDamageFactors(gene, settings);
             ApplyDefLists(gene, settings);
             ApplyXenotypeTargets(settings, gene);
-            ApplyToExistingPawns();
+            ApplyToExistingPawns(true);
         }
 
         private static void CaptureGeneBaseline(GeneDef gene)
@@ -299,7 +299,7 @@ namespace Lilly.CustomGene.Gene
                 pawn.genes.AddGene(gene, true);
         }
 
-        public static void ApplyToExistingPawns()
+        public static void ApplyToExistingPawns(bool refreshGeneCaches = false)
         {
             if (Current.ProgramState != ProgramState.Playing || Find.World == null)
                 return;
@@ -315,7 +315,7 @@ namespace Lilly.CustomGene.Gene
             foreach (Pawn pawn in PawnsFinder.AllMapsWorldAndTemporary_Alive)
             {
                 ApplyToPawn(pawn);
-                if (pawn?.genes == null || notifyGenesChanged == null)
+                if (!refreshGeneCaches || pawn?.genes == null || notifyGenesChanged == null)
                     continue;
 
                 if (pawn.genes.GenesListForReading.Any(x => x.def == gene))
