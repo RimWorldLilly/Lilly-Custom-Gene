@@ -69,7 +69,8 @@ namespace Lilly.CustomGene.UI
                 mod.SaveAndApply();
             }
 
-            Rect scrollRect = new Rect(area.x, controlsY + 30f, area.width, area.height - 116f);
+            // Reserve the native bottom close-button area so it never overlaps a selectable row.
+            Rect scrollRect = new Rect(area.x, controlsY + 30f, area.width, area.height - 156f);
             const float rowHeight = 25f;
             int sourceGroupCount = visible.Select(def => def.modContentPack?.Name ?? "Core")
                 .Distinct(StringComparer.Ordinal).Count();
