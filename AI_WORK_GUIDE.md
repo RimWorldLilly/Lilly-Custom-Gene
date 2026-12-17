@@ -16,7 +16,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Implemented behavior
 
 - The options page has independent pickers for target pawn races and target xenotypes.
-- Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null.
+- Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null and ThingDef.race.Humanlike is true. Non-humanlike animals and mechanoids are excluded because they do not consistently use the human gene tracker.
 - Xenotype targets are discovered from DefDatabase<XenotypeDef>.
 - A selected XenotypeDef gets the custom GeneDef appended to its genes list, preserving the original list baseline.
 - The PawnGenerator.GeneratePawn(PawnGenerationRequest) postfix applies the custom gene as a xenogene to generated pawns whose pawn.def.defName is selected.

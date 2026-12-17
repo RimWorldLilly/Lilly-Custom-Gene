@@ -1,6 +1,4 @@
-1.0.11
-- Added GeneDef.enablesNeeds support with automatic NeedDef discovery and checkboxes.
-- Changed Def discovery completion to a session-only flag so new mod Defs are discovered on each game launch.
-- Limited numeric and Boolean reflection to fields declared directly on GeneDef.
-- Kept the periodic pawn scan lightweight and refreshed gene caches only after explicit option changes.
+1.0.12
+- Restrict ThingDef race selection to humanlike pawn races that support the Biotech gene tracker.
+- Documented the race-target compatibility filter.
 

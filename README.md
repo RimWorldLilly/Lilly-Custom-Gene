@@ -6,7 +6,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 
 - Adds one custom GeneDef: LillyCustomGene.
 - Adds one custom XenotypeDef: LillyCustomXenotype.
-- Select any loaded pawn race (ThingDef with race != null) as an automatic gene target.
+- Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.

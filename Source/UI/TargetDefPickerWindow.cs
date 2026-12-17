@@ -42,7 +42,7 @@ namespace Lilly.CustomGene.UI
 
             List<Def> defs = xenotypeMode
                 ? DefDatabase<XenotypeDef>.AllDefsListForReading.Cast<Def>().ToList()
-                : DefDatabase<ThingDef>.AllDefsListForReading.Where(x => x.race != null).Cast<Def>().ToList();
+                : DefDatabase<ThingDef>.AllDefsListForReading.Where(x => x.race != null && x.race.Humanlike).Cast<Def>().ToList();
 
             string search = searchText.Trim();
             List<Def> visible = defs.Where(def => Matches(def, search))
