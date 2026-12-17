@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using HarmonyLib;
 using Lilly.CustomGene.Settings;
 using RimWorld;
 using Verse;
@@ -298,12 +299,38 @@ namespace Lilly.CustomGene.Gene
                 pawn.genes.AddGene(gene, true);
         }
 
-        private static void ApplyToExistingPawns()
+        public static void ApplyToExistingPawns()
         {
             if (Current.ProgramState != ProgramState.Playing || Find.World == null)
                 return;
+            CustomGeneSettings settings = LillyCustomGeneMod.Instance?.Settings;
+            if (settings == null || (settings.SelectedRaceDefNames.Count == 0
+                && settings.SelectedXenotypeDefNames.Count == 0))
+                return;
+
+            GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
+            if (gene == null) return;
+
+            MethodInfo notifyGenesChanged = AccessTools.Method(typeof(Pawn_GeneTracker), "Notify_GenesChanged");
             foreach (Pawn pawn in PawnsFinder.AllMapsWorldAndTemporary_Alive)
+            {
                 ApplyToPawn(pawn);
+                if (pawn?.genes == null || notifyGenesChanged == null)
+                    continue;
+
+                if (pawn.genes.GenesListForReading.Any(x => x.def == gene))
+                {
+                    try
+                    {
+                        notifyGenesChanged.Invoke(pawn.genes, new object[] { gene });
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Warning("[Lilly Custom Gene] Could not refresh gene cache for "
+                            + pawn.LabelShort + ": " + ex.Message);
+                    }
+                }
+            }
         }
     }
 }
