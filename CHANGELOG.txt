@@ -1,3 +1,6 @@
+1.1.20
+- Styled mod-group headings in the race/xenotype picker with a tinted background, accent stripe and contrasting text; no extra source label is shown.
+
 1.1.19
 - Fixed CS0103 caused by the removed IsSearchMatch helper still being referenced from IsVisible; search matching now uses the current search text directly.
 
