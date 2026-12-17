@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <XenotypeDef MayRequire="Ludeon.RimWorld.Biotech">
+    <defName>LillyCustomXenotype</defName>
+    <label>Lilly Custom</label>
+    <description>A configurable xenotype using the Lilly Custom Gene.</description>
+    <descriptionShort>Lilly Custom</descriptionShort>
+    <iconPath>UI/Icons/Xenotypes/Baseliner</iconPath>
+    <inheritable>false</inheritable>
+    <genes><li>LillyCustomGene</li></genes>
+  </XenotypeDef>
+</Defs>

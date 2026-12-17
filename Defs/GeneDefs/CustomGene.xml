@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <GeneDef MayRequire="Ludeon.RimWorld.Biotech">
+    <defName>LillyCustomGene</defName>
+    <label>Lilly Custom Gene</label>
+    <description>Effects are configured in the Lilly Custom Gene mod options.</description>
+    <iconPath>UI/Icons/Genes/Skills/Shooting/Remarkable</iconPath>
+    <displayOrderInCategory>99</displayOrderInCategory>
+    <selectionWeight>0</selectionWeight>
+    <canGenerateInGeneSet>false</canGenerateInGeneSet>
+    <randomChosen>false</randomChosen>
+    <biostatCpx>0</biostatCpx>
+    <biostatMet>0</biostatMet>
+    <biostatArc>0</biostatArc>
+  </GeneDef>
+</Defs>

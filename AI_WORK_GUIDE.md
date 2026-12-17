@@ -1,0 +1,66 @@
+# AI_WORK_GUIDE.md — Lilly Custom Gene
+
+Before changing this mod, read the RimWorldModBase README:
+https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
+
+## Project identity
+
+- Repository: https://github.com/RimWorldLilly/Lilly-Custom-Gene
+- PackageId: Lilly.CustomGene
+- Assembly: Lilly.CustomGene.dll
+- Target: RimWorld 1.7 / .NET 10
+- Gene Def: LillyCustomGene
+- Xenotype Def: LillyCustomXenotype
+- Harmony ID: Lilly.CustomGene
+
+## Implemented behavior
+
+- The options page has independent pickers for target pawn races and target xenotypes.
+- Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null.
+- Xenotype targets are discovered from DefDatabase<XenotypeDef>.
+- A selected XenotypeDef gets the custom GeneDef appended to its genes list, preserving the original list baseline.
+- The PawnGenerator.GeneratePawn(PawnGenerationRequest) postfix applies the custom gene as a xenogene to generated pawns whose pawn.def.defName is selected.
+- Existing living pawns are checked when settings are applied.
+- Duplicate addition is prevented by checking pawn.genes.GenesListForReading.
+- The custom gene is not randomly chosen by the game.
+- Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records.
+- Public numeric and Boolean instance fields on GeneDef are reflected into editable settings.
+- GeneDef changes restore the captured XML baseline, then apply enabled entries.
+
+## Source layout
+
+| File | Purpose |
+|---|---|
+| Source/LillyCustomGeneMod.cs | Mod entry, options page and settings launch buttons |
+| Source/Settings/CustomGeneSettings.cs | ModSettings persistence and dynamic Def/field discovery |
+| Source/Settings/GeneValueSetting.cs | Serializable numeric, toggle and Boolean field settings |
+| Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, XenotypeDef integration and pawn application |
+| Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
+| Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
+| Source/UI/GeneEditorWindow.cs | Searchable category-based gene effect editor |
+| Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
+| Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
+
+## Important implementation cautions
+
+- Do not move Assembly-CSharp.dll to _Data/Managed; this RimWorld 1.7 setup uses the game-root DLL.
+- Do not add UnityEngine.CoreModule.dll; use UnityStubs.dll.
+- Keep project and Harmony paths relative. Do not hardcode drive letters.
+- Keep Build.bat at repository root and point it at the actual project filename.
+- Do not claim a successful local build unless compiled against RimWorld 1.7 reference assemblies.
+- GeneDefConfigurator snapshots the loaded custom GeneDef values once and restores baseline before every configuration pass.
+- ApplyToExistingPawns deliberately adds genes but does not remove them when a target is unchecked. Removing a gene could delete one manually assigned to a pawn.
+- Race-targeted genes are added as xenogenes (AddGene(gene, true)). XenotypeDef targets use the game's native XenotypeDef gene application behavior.
+- Reflected numeric fields are public float and int instance fields; reflected Boolean fields have a separate use-override switch and value switch.
+- Dynamic Def lists initialize after core Defs become available. Restart after changing mod load order or enabled mods to refresh discovered entries.
+- Some appearance, age activation and cached systems may need a pawn regeneration or game reload to fully refresh.
+
+## Validation checklist
+
+1. Build with repository Build.bat.
+2. Confirm LillyCustomGene and LillyCustomXenotype load with Biotech enabled.
+3. Select a non-human pawn race, generate a pawn of that race, and verify the custom gene appears under xenogenes.
+4. Select a XenotypeDef and generate/assign a pawn with that xenotype; verify the custom gene appears exactly once.
+5. Edit one StatDef offset, one aptitude and one GeneDef scalar; verify only enabled fields change.
+6. Toggle options off and verify the original XML baseline is restored after SaveAndApply.
+7. Verify that no gene is injected when Biotech is inactive.

@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using RimWorld;
+using Verse;
+
+namespace Lilly.CustomGene.Settings
+{
+    public sealed class CustomGeneSettings : ModSettings
+    {
+        public List<string> SelectedRaceDefNames = new List<string>();
+        public List<string> SelectedXenotypeDefNames = new List<string>();
+        public List<GeneValueSetting> StatOffsets = new List<GeneValueSetting>();
+        public List<GeneValueSetting> StatFactors = new List<GeneValueSetting>();
+        public List<GeneValueSetting> Aptitudes = new List<GeneValueSetting>();
+        public List<GeneValueSetting> CapacityOffsets = new List<GeneValueSetting>();
+        public List<GeneValueSetting> DamageFactors = new List<GeneValueSetting>();
+        public List<GeneValueSetting> NumericGeneFields = new List<GeneValueSetting>();
+        public List<GeneBoolFieldSetting> BooleanGeneFields = new List<GeneBoolFieldSetting>();
+        public List<GeneToggleSetting> DisabledNeeds = new List<GeneToggleSetting>();
+        public List<GeneToggleSetting> ImmuneHediffs = new List<GeneToggleSetting>();
+        public List<GeneToggleSetting> PreventHediffs = new List<GeneToggleSetting>();
+        public List<GeneToggleSetting> Abilities = new List<GeneToggleSetting>();
+        private bool defaultsInitialized;
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Collections.Look(ref SelectedRaceDefNames, "selectedRaceDefNames", LookMode.Value);
+            Scribe_Collections.Look(ref SelectedXenotypeDefNames, "selectedXenotypeDefNames", LookMode.Value);
+            Scribe_Collections.Look(ref StatOffsets, "statOffsets", LookMode.Deep);
+            Scribe_Collections.Look(ref StatFactors, "statFactors", LookMode.Deep);
+            Scribe_Collections.Look(ref Aptitudes, "aptitudes", LookMode.Deep);
+            Scribe_Collections.Look(ref CapacityOffsets, "capacityOffsets", LookMode.Deep);
+            Scribe_Collections.Look(ref DamageFactors, "damageFactors", LookMode.Deep);
+            Scribe_Collections.Look(ref NumericGeneFields, "numericGeneFields", LookMode.Deep);
+            Scribe_Collections.Look(ref BooleanGeneFields, "booleanGeneFields", LookMode.Deep);
+            Scribe_Collections.Look(ref DisabledNeeds, "disabledNeeds", LookMode.Deep);
+            Scribe_Collections.Look(ref ImmuneHediffs, "immuneHediffs", LookMode.Deep);
+            Scribe_Collections.Look(ref PreventHediffs, "preventHediffs", LookMode.Deep);
+            Scribe_Collections.Look(ref Abilities, "abilities", LookMode.Deep);
+            Scribe_Values.Look(ref defaultsInitialized, "defaultsInitialized", false);
+        }
+
+        public void EnsureDefaults()
+        {
+            SelectedRaceDefNames ??= new List<string>();
+            SelectedXenotypeDefNames ??= new List<string>();
+            StatOffsets ??= new List<GeneValueSetting>();
+            StatFactors ??= new List<GeneValueSetting>();
+            Aptitudes ??= new List<GeneValueSetting>();
+            CapacityOffsets ??= new List<GeneValueSetting>();
+            DamageFactors ??= new List<GeneValueSetting>();
+            NumericGeneFields ??= new List<GeneValueSetting>();
+            BooleanGeneFields ??= new List<GeneBoolFieldSetting>();
+            DisabledNeeds ??= new List<GeneToggleSetting>();
+            ImmuneHediffs ??= new List<GeneToggleSetting>();
+            PreventHediffs ??= new List<GeneToggleSetting>();
+            Abilities ??= new List<GeneToggleSetting>();
+
+            // Mod constructors can run before DefDatabase has finished loading.
+            // Keep discovery pending until core definitions are available.
+            if (defaultsInitialized || DefDatabase<StatDef>.AllDefsListForReading.NullOrEmpty())
+                return;
+
+            EnsureValues(StatOffsets, DefDatabase<StatDef>.AllDefsListForReading.Select(x => x.defName));
+            EnsureValues(StatFactors, DefDatabase<StatDef>.AllDefsListForReading.Select(x => x.defName), 1f);
+            EnsureValues(Aptitudes, DefDatabase<SkillDef>.AllDefsListForReading.Select(x => x.defName));
+            EnsureValues(CapacityOffsets, DefDatabase<PawnCapacityDef>.AllDefsListForReading.Select(x => x.defName));
+            EnsureValues(DamageFactors, DefDatabase<DamageDef>.AllDefsListForReading.Select(x => x.defName), 1f);
+
+            foreach (FieldInfo field in typeof(GeneDef).GetFields(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (field.FieldType == typeof(float) || field.FieldType == typeof(int))
+                {
+                    if (!NumericGeneFields.Any(x => x != null && x.Key == field.Name))
+                        NumericGeneFields.Add(new GeneValueSetting(field.Name));
+                }
+                else if (field.FieldType == typeof(bool))
+                {
+                    if (!BooleanGeneFields.Any(x => x != null && x.FieldName == field.Name))
+                        BooleanGeneFields.Add(new GeneBoolFieldSetting(field.Name));
+                }
+            }
+
+            EnsureToggles(DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading.Select(x => x.defName));
+            EnsureToggles(ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading.Select(x => x.defName));
+            EnsureToggles(PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading.Select(x => x.defName));
+            EnsureToggles(Abilities, DefDatabase<AbilityDef>.AllDefsListForReading.Select(x => x.defName));
+            defaultsInitialized = true;
+        }
+
+        private static void EnsureValues(List<GeneValueSetting> list, IEnumerable<string> keys, float defaultValue = 0f)
+        {
+            var existing = new HashSet<string>(list.Where(x => x != null).Select(x => x.Key), StringComparer.Ordinal);
+            foreach (string key in keys)
+                if (!string.IsNullOrEmpty(key) && existing.Add(key))
+                    list.Add(new GeneValueSetting(key, defaultValue));
+        }
+
+        private static void EnsureToggles(List<GeneToggleSetting> list, IEnumerable<string> keys)
+        {
+            var existing = new HashSet<string>(list.Where(x => x != null).Select(x => x.DefName), StringComparer.Ordinal);
+            foreach (string key in keys)
+                if (!string.IsNullOrEmpty(key) && existing.Add(key))
+                    list.Add(new GeneToggleSetting(key));
+        }
+    }
+}

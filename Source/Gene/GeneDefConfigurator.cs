@@ -1,0 +1,309 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using Lilly.CustomGene.Settings;
+using RimWorld;
+using Verse;
+
+namespace Lilly.CustomGene.Gene
+{
+    public static class GeneDefConfigurator
+    {
+        private const string GeneDefName = "LillyCustomGene";
+        private static GeneDef cachedGene;
+        private static bool geneBaselineCaptured;
+        private static readonly Dictionary<XenotypeDef, List<GeneDef>> xenotypeGeneBaselines =
+            new Dictionary<XenotypeDef, List<GeneDef>>();
+
+        private static Dictionary<string, object> numericBaseline;
+        private static Dictionary<string, object> booleanBaseline;
+        private static List<StatModifier> baseOffsets;
+        private static List<StatModifier> baseFactors;
+        private static List<Aptitude> baseAptitudes;
+        private static List<PawnCapacityModifier> baseCapacityMods;
+        private static List<DamageFactor> baseDamageFactors;
+        private static List<NeedDef> baseDisabledNeeds;
+        private static List<HediffDef> baseImmuneHediffs;
+        private static List<HediffDef> basePreventHediffs;
+        private static List<AbilityDef> baseAbilities;
+
+        public static void ApplyAll()
+        {
+            if (!ModsConfig.BiotechActive)
+                return;
+
+            CustomGeneSettings settings = LillyCustomGeneMod.Instance?.Settings;
+            if (settings == null)
+                return;
+
+            settings.EnsureDefaults();
+            GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
+            if (gene == null)
+            {
+                Log.Warning("[Lilly Custom Gene] GeneDef not found. Is Biotech active?");
+                return;
+            }
+
+            CaptureGeneBaseline(gene);
+            RestoreGeneBaseline(gene);
+            gene.statOffsets ??= new List<StatModifier>();
+            gene.statFactors ??= new List<StatModifier>();
+            gene.aptitudes ??= new List<Aptitude>();
+            gene.capMods ??= new List<PawnCapacityModifier>();
+            gene.damageFactors ??= new List<DamageFactor>();
+
+            ApplyNumericFieldSettings(gene, settings);
+            ApplyBooleanFieldSettings(gene, settings);
+            ApplyStatSettings(gene, settings);
+            ApplyAptitudes(gene, settings);
+            ApplyCapacityOffsets(gene, settings);
+            ApplyDamageFactors(gene, settings);
+            ApplyDefLists(gene, settings);
+            ApplyXenotypeTargets(settings, gene);
+            ApplyToExistingPawns();
+        }
+
+        private static void CaptureGeneBaseline(GeneDef gene)
+        {
+            if (geneBaselineCaptured && cachedGene == gene)
+                return;
+
+            cachedGene = gene;
+            numericBaseline = new Dictionary<string, object>(StringComparer.Ordinal);
+            booleanBaseline = new Dictionary<string, object>(StringComparer.Ordinal);
+            foreach (FieldInfo field in typeof(GeneDef).GetFields(BindingFlags.Instance | BindingFlags.Public))
+            {
+                if (field.FieldType == typeof(float) || field.FieldType == typeof(int))
+                    numericBaseline[field.Name] = field.GetValue(gene);
+                else if (field.FieldType == typeof(bool))
+                    booleanBaseline[field.Name] = field.GetValue(gene);
+            }
+
+            baseOffsets = CloneStats(gene.statOffsets);
+            baseFactors = CloneStats(gene.statFactors);
+            baseAptitudes = gene.aptitudes?.Select(x => new Aptitude(x.skill, x.level)).ToList();
+            baseCapacityMods = gene.capMods?.Select(CloneCapacity).ToList();
+            baseDamageFactors = gene.damageFactors?.Select(x =>
+                new DamageFactor { damageDef = x.damageDef, factor = x.factor }).ToList();
+            baseDisabledNeeds = gene.disablesNeeds?.ToList();
+            baseImmuneHediffs = gene.makeImmuneTo?.ToList();
+            basePreventHediffs = gene.hediffGiversCannotGive?.ToList();
+            baseAbilities = gene.abilities?.ToList();
+            geneBaselineCaptured = true;
+        }
+
+        private static void RestoreGeneBaseline(GeneDef gene)
+        {
+            foreach (KeyValuePair<string, object> pair in numericBaseline)
+                typeof(GeneDef).GetField(pair.Key, BindingFlags.Instance | BindingFlags.Public)?.SetValue(gene, pair.Value);
+            foreach (KeyValuePair<string, object> pair in booleanBaseline)
+                typeof(GeneDef).GetField(pair.Key, BindingFlags.Instance | BindingFlags.Public)?.SetValue(gene, pair.Value);
+
+            gene.statOffsets = CloneStats(baseOffsets);
+            gene.statFactors = CloneStats(baseFactors);
+            gene.aptitudes = baseAptitudes?.Select(x => new Aptitude(x.skill, x.level)).ToList();
+            gene.capMods = baseCapacityMods?.Select(CloneCapacity).ToList();
+            gene.damageFactors = baseDamageFactors?.Select(x =>
+                new DamageFactor { damageDef = x.damageDef, factor = x.factor }).ToList();
+            gene.disablesNeeds = baseDisabledNeeds?.ToList();
+            gene.makeImmuneTo = baseImmuneHediffs?.ToList();
+            gene.hediffGiversCannotGive = basePreventHediffs?.ToList();
+            gene.abilities = baseAbilities?.ToList();
+        }
+
+        private static List<StatModifier> CloneStats(List<StatModifier> source)
+        {
+            return source?.Select(x => new StatModifier { stat = x.stat, value = x.value }).ToList();
+        }
+
+        private static PawnCapacityModifier CloneCapacity(PawnCapacityModifier source)
+        {
+            return new PawnCapacityModifier
+            {
+                capacity = source.capacity,
+                offset = source.offset,
+                postFactor = source.postFactor,
+                setMax = source.setMax,
+                statFactorMod = source.statFactorMod,
+                setMaxCurveOverride = source.setMaxCurveOverride,
+                setMaxCurveEvaluateStat = source.setMaxCurveEvaluateStat
+            };
+        }
+
+        private static void ApplyNumericFieldSettings(GeneDef gene, CustomGeneSettings settings)
+        {
+            foreach (GeneValueSetting entry in settings.NumericGeneFields.Where(x => x != null && x.Enabled))
+            {
+                FieldInfo field = typeof(GeneDef).GetField(entry.Key, BindingFlags.Instance | BindingFlags.Public);
+                if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int)))
+                    continue;
+                try
+                {
+                    object value = field.FieldType == typeof(int)
+                        ? (object)Convert.ToInt32(Math.Round(entry.Value), CultureInfo.InvariantCulture)
+                        : entry.Value;
+                    field.SetValue(gene, value);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning("[Lilly Custom Gene] Could not set GeneDef field " + entry.Key + ": " + ex.Message);
+                }
+            }
+        }
+
+        private static void ApplyBooleanFieldSettings(GeneDef gene, CustomGeneSettings settings)
+        {
+            foreach (GeneBoolFieldSetting entry in settings.BooleanGeneFields.Where(x => x != null && x.UseOverride))
+            {
+                FieldInfo field = typeof(GeneDef).GetField(entry.FieldName, BindingFlags.Instance | BindingFlags.Public);
+                if (field != null && field.FieldType == typeof(bool))
+                    field.SetValue(gene, entry.Value);
+            }
+        }
+
+        private static void ApplyStatSettings(GeneDef gene, CustomGeneSettings settings)
+        {
+            ApplyStatList(gene.statOffsets, settings.StatOffsets, DefDatabase<StatDef>.GetNamedSilentFail);
+            ApplyStatList(gene.statFactors, settings.StatFactors, DefDatabase<StatDef>.GetNamedSilentFail);
+        }
+
+        private static void ApplyStatList(List<StatModifier> target, List<GeneValueSetting> entries,
+            Func<string, StatDef> resolver)
+        {
+            foreach (GeneValueSetting entry in entries.Where(x => x != null && x.Enabled))
+            {
+                StatDef stat = resolver(entry.Key);
+                if (stat == null) continue;
+                StatModifier existing = target.FirstOrDefault(x => x.stat == stat);
+                if (existing == null)
+                {
+                    existing = new StatModifier { stat = stat };
+                    target.Add(existing);
+                }
+                existing.value = entry.Value;
+            }
+        }
+
+        private static void ApplyAptitudes(GeneDef gene, CustomGeneSettings settings)
+        {
+            foreach (GeneValueSetting entry in settings.Aptitudes.Where(x => x != null && x.Enabled))
+            {
+                SkillDef skill = DefDatabase<SkillDef>.GetNamedSilentFail(entry.Key);
+                if (skill == null) continue;
+                Aptitude existing = gene.aptitudes.FirstOrDefault(x => x.skill == skill);
+                if (existing == null)
+                {
+                    existing = new Aptitude(skill, 0);
+                    gene.aptitudes.Add(existing);
+                }
+                existing.level = Convert.ToInt32(Math.Round(entry.Value), CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static void ApplyCapacityOffsets(GeneDef gene, CustomGeneSettings settings)
+        {
+            foreach (GeneValueSetting entry in settings.CapacityOffsets.Where(x => x != null && x.Enabled))
+            {
+                PawnCapacityDef capacity = DefDatabase<PawnCapacityDef>.GetNamedSilentFail(entry.Key);
+                if (capacity == null) continue;
+                PawnCapacityModifier existing = gene.capMods.FirstOrDefault(x => x.capacity == capacity);
+                if (existing == null)
+                {
+                    existing = new PawnCapacityModifier { capacity = capacity };
+                    gene.capMods.Add(existing);
+                }
+                existing.offset = entry.Value;
+            }
+        }
+
+        private static void ApplyDamageFactors(GeneDef gene, CustomGeneSettings settings)
+        {
+            foreach (GeneValueSetting entry in settings.DamageFactors.Where(x => x != null && x.Enabled))
+            {
+                DamageDef damage = DefDatabase<DamageDef>.GetNamedSilentFail(entry.Key);
+                if (damage == null) continue;
+                DamageFactor existing = gene.damageFactors.FirstOrDefault(x => x.damageDef == damage);
+                if (existing == null)
+                {
+                    existing = new DamageFactor { damageDef = damage };
+                    gene.damageFactors.Add(existing);
+                }
+                existing.factor = entry.Value;
+            }
+        }
+
+        private static void ApplyDefLists(GeneDef gene, CustomGeneSettings settings)
+        {
+            AddSelected(settings.DisabledNeeds, gene.disablesNeeds, DefDatabase<NeedDef>.GetNamedSilentFail, x => gene.disablesNeeds = x);
+            AddSelected(settings.ImmuneHediffs, gene.makeImmuneTo, DefDatabase<HediffDef>.GetNamedSilentFail, x => gene.makeImmuneTo = x);
+            AddSelected(settings.PreventHediffs, gene.hediffGiversCannotGive, DefDatabase<HediffDef>.GetNamedSilentFail, x => gene.hediffGiversCannotGive = x);
+            AddSelected(settings.Abilities, gene.abilities, DefDatabase<AbilityDef>.GetNamedSilentFail, x => gene.abilities = x);
+        }
+
+        private static void AddSelected<TDef>(List<GeneToggleSetting> entries, List<TDef> target,
+            Func<string, TDef> resolver, Action<List<TDef>> assign) where TDef : Def
+        {
+            foreach (GeneToggleSetting entry in entries.Where(x => x != null && x.Enabled))
+            {
+                TDef def = resolver(entry.DefName);
+                if (def == null) continue;
+                if (target == null)
+                {
+                    target = new List<TDef>();
+                    assign(target);
+                }
+                if (!target.Contains(def))
+                    target.Add(def);
+            }
+        }
+
+        private static void ApplyXenotypeTargets(CustomGeneSettings settings, GeneDef gene)
+        {
+            foreach (XenotypeDef xenotype in DefDatabase<XenotypeDef>.AllDefsListForReading)
+            {
+                if (xenotype == null) continue;
+                if (!xenotypeGeneBaselines.ContainsKey(xenotype))
+                    xenotypeGeneBaselines[xenotype] = xenotype.genes?.ToList() ?? new List<GeneDef>();
+                xenotype.genes = xenotypeGeneBaselines[xenotype].ToList();
+                if (settings.SelectedXenotypeDefNames.Contains(xenotype.defName)
+                    && !xenotype.genes.Contains(gene))
+                    xenotype.genes.Add(gene);
+            }
+        }
+
+        public static bool ShouldApplyToPawn(Pawn pawn)
+        {
+            if (pawn == null || pawn.genes == null || pawn.def == null)
+                return false;
+
+            CustomGeneSettings settings = LillyCustomGeneMod.Instance?.Settings;
+            if (settings == null) return false;
+
+            bool raceMatch = settings.SelectedRaceDefNames.Contains(pawn.def.defName);
+            bool xenotypeMatch = pawn.genes.Xenotype != null
+                && settings.SelectedXenotypeDefNames.Contains(pawn.genes.Xenotype.defName);
+            return raceMatch || xenotypeMatch;
+        }
+
+        public static void ApplyToPawn(Pawn pawn)
+        {
+            if (!ModsConfig.BiotechActive || !ShouldApplyToPawn(pawn))
+                return;
+
+            GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
+            if (gene == null) return;
+            if (!pawn.genes.GenesListForReading.Any(x => x.def == gene))
+                pawn.genes.AddGene(gene, true);
+        }
+
+        private static void ApplyToExistingPawns()
+        {
+            if (Current.ProgramState != ProgramState.Playing || Find.World == null)
+                return;
+            foreach (Pawn pawn in PawnsFinder.AllMapsWorldAndTemporary_Alive)
+                ApplyToPawn(pawn);
+        }
+    }
+}

@@ -1,1 +1,36 @@
-# Lilly-Custom-Gene
+# Lilly Custom Gene
+
+RimWorld 1.7 mod for configuring one custom gene through the in-game mod options.
+
+## Features
+
+- Adds one custom GeneDef: LillyCustomGene.
+- Adds one custom XenotypeDef: LillyCustomXenotype.
+- Select any loaded pawn race (ThingDef with race != null) as an automatic gene target.
+- Select any loaded XenotypeDef as an automatic gene target.
+- Race targets receive the gene as a xenogene after pawn generation.
+- Xenotype targets receive the gene in their XenotypeDef.genes list.
+- Prevents duplicate addition to pawns.
+- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, disabled needs, immune/prevented hediffs and abilities.
+- Reflects supported public numeric and Boolean fields on GeneDef.
+- Saves configuration through RimWorld ModSettings.
+
+## Compatibility
+
+- RimWorld 1.7
+- Biotech is required for gene functionality.
+- Harmony 3.0 is used for the pawn-generation postfix.
+
+## Build
+
+Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and UnityStubs.dll in the RimWorld installation root, and Harmony 3.0 at the standard Workshop location. Paths are relative; no personal drive path is embedded.
+
+## Important behavior
+
+- Race-based application affects newly generated pawns and existing living pawns discovered when settings are applied.
+- Xenotype selection edits loaded XenotypeDef.genes lists and also applies the gene to existing matching pawns.
+- Unselecting a target prevents future automatic application. It does not remove genes already added to existing pawns.
+- The custom gene is not randomly selected by the game (selectionWeight=0, canGenerateInGeneSet=false).
+- Definition options are discovered when the game loads. Restart after changing the active mod list to refresh available options.
+
+See AI_WORK_GUIDE.md for implementation details and handoff notes.
