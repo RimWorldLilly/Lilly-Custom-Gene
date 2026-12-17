@@ -26,8 +26,8 @@ namespace Lilly.CustomGene.UI
             absorbInputAroundWindow = true;
         }
 
-        public override Vector2 InitialSize => new Vector2(Mathf.Min(1000f, UI.screenWidth - 80f),
-            Mathf.Min(800f, UI.screenHeight - 80f));
+        public override Vector2 InitialSize => new Vector2(Mathf.Min(1000f, global::Verse.UI.screenWidth - 80f),
+            Mathf.Min(800f, global::Verse.UI.screenHeight - 80f));
 
         public override void DoWindowContents(Rect inRect)
         {
