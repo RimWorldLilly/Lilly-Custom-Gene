@@ -1,3 +1,11 @@
+v1.2.53
+
+----------------------------------------
+
+1.2.53
+- Added a configurable permanent mood thought for LillyCustomGene, including an enable toggle and editable mood-effect value in Mod Options.
+- The thought is gated by the active gene and refreshes existing gene carriers immediately when its settings change.
+
 v1.1.22
 
 ----------------------------------------

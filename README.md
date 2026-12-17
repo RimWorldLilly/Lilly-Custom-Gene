@@ -6,6 +6,8 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 
 - Adds one custom GeneDef: LillyCustomGene.
 - Adds one custom XenotypeDef: LillyCustomXenotype.
+- Adds a permanent gene-linked mood thought for LillyCustomGene, configurable from Mod Options.
+- The mood thought can be enabled/disabled and its base mood effect value can be edited without restarting.
 - Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
 - Race targets receive the gene as a xenogene after pawn generation.
@@ -17,6 +19,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Saves configuration through RimWorld ModSettings.
 - Integrates the gene-effect editor into the main Mod Options page with expandable categories, global search, full-width single-column lists and colored provider-mod group headers.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
+- The mood effect uses a requiredGenes ThoughtDef, so it is active only while LillyCustomGene is active on the pawn. Its option toggle removes the thought cleanly rather than leaving a zero-value entry.
 
 ## Compatibility
 

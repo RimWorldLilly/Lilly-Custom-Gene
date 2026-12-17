@@ -13,6 +13,9 @@ namespace Lilly.CustomGene.Gene
     public static class GeneDefConfigurator
     {
         private const string GeneDefName = "LillyCustomGene";
+        private const string MoodThoughtDefName = "MoodOffsetVeryHappyLillyCustomGene";
+        private static readonly FieldInfo GeneCachedDescriptionField =
+            typeof(GeneDef).GetField("cachedDescription", BindingFlags.Instance | BindingFlags.NonPublic);
         private static GeneDef cachedGene;
         private static bool geneBaselineCaptured;
         private static readonly Dictionary<XenotypeDef, List<GeneDef>> xenotypeGeneBaselines =
@@ -63,6 +66,7 @@ namespace Lilly.CustomGene.Gene
             ApplyCapacityOffsets(gene, settings);
             ApplyDamageFactors(gene, settings);
             ApplyDefLists(gene, settings);
+            ApplyMoodEffectSettings(gene, settings);
             ApplyXenotypeTargets(settings, gene);
             ApplyToExistingPawns(true);
         }
@@ -278,6 +282,25 @@ namespace Lilly.CustomGene.Gene
             }
         }
 
+        private static void ApplyMoodEffectSettings(GeneDef gene, CustomGeneSettings settings)
+        {
+            ThoughtDef thought = DefDatabase<ThoughtDef>.GetNamedSilentFail(MoodThoughtDefName);
+            if (thought == null || thought.stages.NullOrEmpty())
+            {
+                Log.Warning("[Lilly Custom Gene] Mood ThoughtDef or its first stage was not found: "
+                    + MoodThoughtDefName);
+                return;
+            }
+
+            thought.stages[0].baseMoodEffect = settings.MoodEffectEnabled
+                ? settings.MoodEffectValue
+                : 0f;
+
+            // GeneDef caches its rendered description; clear it so the displayed mood value
+            // follows changes made in Mod Options.
+            GeneCachedDescriptionField?.SetValue(gene, null);
+        }
+
         public static bool ShouldApplyToPawn(Pawn pawn)
         {
             if (pawn == null || pawn.genes == null || pawn.def == null)
@@ -323,10 +346,11 @@ namespace Lilly.CustomGene.Gene
             {
                 if (hasTargets)
                     ApplyToPawn(pawn);
-                if (!refreshGeneCaches || pawn?.genes == null || notifyGenesChanged == null)
+                if (!refreshGeneCaches || pawn?.genes == null
+                    || !pawn.genes.GenesListForReading.Any(x => x.def == gene))
                     continue;
 
-                if (pawn.genes.GenesListForReading.Any(x => x.def == gene))
+                if (notifyGenesChanged != null)
                 {
                     try
                     {
@@ -338,6 +362,8 @@ namespace Lilly.CustomGene.Gene
                             + pawn.LabelShort + ": " + ex.Message);
                     }
                 }
+
+                pawn.needs?.mood?.thoughts?.situational?.Notify_SituationalThoughtsDirty();
             }
         }
     }

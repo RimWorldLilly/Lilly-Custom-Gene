@@ -23,6 +23,8 @@ namespace Lilly.CustomGene.Settings
         public List<GeneToggleSetting> ImmuneHediffs = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> PreventHediffs = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> Abilities = new List<GeneToggleSetting>();
+        public bool MoodEffectEnabled = true;
+        public float MoodEffectValue = 1000f;
         private bool definitionsDiscovered;
 
         public override void ExposeData()
@@ -42,6 +44,8 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref ImmuneHediffs, "immuneHediffs", LookMode.Deep);
             Scribe_Collections.Look(ref PreventHediffs, "preventHediffs", LookMode.Deep);
             Scribe_Collections.Look(ref Abilities, "abilities", LookMode.Deep);
+            Scribe_Values.Look(ref MoodEffectEnabled, "moodEffectEnabled", true);
+            Scribe_Values.Look(ref MoodEffectValue, "moodEffectValue", 1000f);
         }
 
         public void EnsureDefaults()

@@ -35,7 +35,7 @@ namespace Lilly.CustomGene.UI
         {
             "스탯 가산", "스탯 배율", "기술 적성", "신체 능력", "피해 유형별 배율",
             "GeneDef 숫자 필드", "GeneDef Boolean 필드", "욕구 활성화", "욕구 비활성화",
-            "질병·부상 면역", "상태 발생 차단", "능력 부여"
+            "질병·부상 면역", "상태 발생 차단", "능력 부여", "기본 기분 효과"
         };
 
         public GeneEffectSettingsUI(LillyCustomGeneMod mod)
@@ -165,6 +165,9 @@ namespace Lilly.CustomGene.UI
                     DrawToggleList(rect, mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading,
                         x => x.defName, x => x.LabelCap.ToString());
                     break;
+                case 12:
+                    DrawMoodEffectSettings(rect);
+                    break;
             }
         }
 
@@ -192,6 +195,9 @@ namespace Lilly.CustomGene.UI
                 case 9: return CountToggleList(mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
                 case 10: return CountToggleList(mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
                 case 11: return CountToggleList(mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 12:
+                    return IsVisible("기본 기분 효과", "MoodOffsetVeryHappyLillyCustomGene",
+                        "Lilly Custom Gene", "유전자를 가진 폰에게 지속적으로 적용되는 기분 효과") ? 1 : 0;
                 default: return 0;
             }
         }
@@ -212,6 +218,7 @@ namespace Lilly.CustomGene.UI
                 case 9: return CountToggleEnabled(mod.Settings.ImmuneHediffs);
                 case 10: return CountToggleEnabled(mod.Settings.PreventHediffs);
                 case 11: return CountToggleEnabled(mod.Settings.Abilities);
+                case 12: return mod.Settings.MoodEffectEnabled ? 1 : 0;
                 default: return 0;
             }
         }
@@ -323,6 +330,48 @@ namespace Lilly.CustomGene.UI
             Widgets.Label(new Rect(rect.x + 10f, rect.y + 2f, rect.width - 16f, rect.height - 4f),
                 modName + "  (" + count + ")");
             GUI.color = Color.white;
+        }
+
+        private void DrawMoodEffectSettings(Rect rect)
+        {
+            CustomGeneSettings settings = mod.Settings;
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 36f),
+                "LillyCustomGene을 가진 폰에게 지속적으로 적용되는 유전자 기분 효과입니다.");
+
+            float y = rect.y + 42f;
+            bool enabled = settings.MoodEffectEnabled;
+            Widgets.CheckboxLabeled(new Rect(rect.x, y, rect.width, 26f),
+                "기본 기분 효과 사용", ref enabled);
+            if (enabled != settings.MoodEffectEnabled)
+            {
+                settings.MoodEffectEnabled = enabled;
+                settingsChanged = true;
+            }
+
+            y += 36f;
+            const float valueWidth = 120f;
+            Widgets.Label(new Rect(rect.x, y, Mathf.Max(80f, rect.width - valueWidth - 12f), 26f),
+                "기분 효과 수치");
+            Rect valueRect = new Rect(rect.xMax - valueWidth, y, valueWidth, 26f);
+            const string bufferKey = "mood-effect-value";
+            if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                buffer = settings.MoodEffectValue.ToString("0.###", CultureInfo.InvariantCulture);
+            GUI.SetNextControlName("LillyCustomGene_MoodEffectValue");
+            string next = Widgets.TextField(valueRect, buffer);
+            numericBuffers[bufferKey] = next;
+            if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
+                && Math.Abs(parsed - settings.MoodEffectValue) > 0.000001f)
+            {
+                settings.MoodEffectValue = parsed;
+                settingsChanged = true;
+            }
+
+            y += 34f;
+            Widgets.Label(new Rect(rect.x, y, rect.width, 42f),
+                "게임의 기본 기분 효과 단위입니다. +100은 기분 계산상 +1.0에 해당합니다. 음수도 설정할 수 있습니다.");
+            TooltipHandler.TipRegion(valueRect,
+                "ThoughtDef baseMoodEffect에 적용되는 값입니다. 1000은 매우 큰 보너스로, 기분이 사실상 최대로 제한될 수 있습니다.");
         }
 
         private void DrawNumericFields(Rect rect)

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThoughtDef MayRequire="Ludeon.RimWorld.Biotech">
+    <defName>MoodOffsetVeryHappyLillyCustomGene</defName>
+    <workerClass>Lilly.CustomGene.Gene.ThoughtWorker_CustomGeneMood</workerClass>
+    <validWhileDespawned>true</validWhileDespawned>
+    <developmentalStageFilter>Baby, Child, Adult</developmentalStageFilter>
+    <requiredGenes>
+      <li>LillyCustomGene</li>
+    </requiredGenes>
+    <stages>
+      <li>
+        <label>genetic joy</label>
+        <description>Natural bonus from 'very happy' gene.</description>
+        <baseMoodEffect>1</baseMoodEffect>
+      </li>
+    </stages>
+  </ThoughtDef>
+</Defs>

@@ -21,6 +21,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
 - Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) are grouped by their providing mod. Group headings use the same dark-teal background, cyan accent stripe and light text as the target picker; the heading itself is not selectable.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
+- The final accordion category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
+- The mood ThoughtDef uses `requiredGenes=LillyCustomGene`, `validWhileDespawned=true` and Baby/Child/Adult developmental stages. Its custom ThoughtWorker returns inactive when the setting is off or the configured value is zero.
+- Applying mood settings clears GeneDef's cached description and invalidates each gene carrier's situational-thought cache, so the gene tooltip and Needs mood thoughts update during play.
 - Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null and ThingDef.race.Humanlike is true. Non-humanlike animals and mechanoids are excluded because they do not consistently use the human gene tracker.
 - Xenotype targets are discovered from DefDatabase<XenotypeDef>.
 - A selected XenotypeDef gets the custom GeneDef appended to its genes list, preserving the original list baseline.
@@ -39,12 +42,14 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/LillyCustomGeneMod.cs | Mod entry, options page and settings launch buttons |
 | Source/Settings/CustomGeneSettings.cs | ModSettings persistence and dynamic Def/field discovery |
 | Source/Settings/GeneValueSetting.cs | Serializable numeric, toggle and Boolean field settings |
-| Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, XenotypeDef integration and pawn application |
+| Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, XenotypeDef integration, mood ThoughtDef configuration and pawn application |
+| Source/Gene/ThoughtWorker_CustomGeneMood.cs | Enables/disables the custom gene's permanent mood thought from Mod Settings |
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
-| Source/UI/GeneEditorWindow.cs | Inline expandable gene-effect settings UI, search, two-column Def lists, numeric edit buffers and Def tooltips |
+| Source/UI/GeneEditorWindow.cs | Inline expandable gene-effect settings UI, global search, full-width single-column Def lists, mood controls and numeric edit buffers |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
+| Defs/ThoughtDefs/CustomGeneThoughts.xml | The gene-linked permanent mood ThoughtDef |
 | Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
 
 ## Important implementation cautions
@@ -58,6 +63,8 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - ApplyToExistingPawns deliberately adds genes but does not remove them when a target is unchecked. Removing a gene could delete one manually assigned to a pawn.
 - Race-targeted genes are added as xenogenes (AddGene(gene, true)). XenotypeDef targets use the game's native XenotypeDef gene application behavior.
 - Reflected numeric fields are public float and int instance fields; reflected Boolean fields have a separate use-override switch and value switch.
+- The mood ThoughtDef is defined in Defs/ThoughtDefs/CustomGeneThoughts.xml and is gated by Biotech. Keep its defName synchronized with GeneDefConfigurator.MoodThoughtDefName and its requiredGenes entry synchronized with the custom GeneDef.
+- The mood option writes the configured value directly to ThoughtStage.baseMoodEffect (not MoodMultiplier), so GeneDef.DescriptionFull can display the actual value. Disabled/zero values set the stage to 0 and the custom ThoughtWorker returns Inactive to avoid a visible "+0" thought.
 - Dynamic Def lists initialize once per process after core Defs become available. The discovery-complete flag is intentionally not saved, so each game launch discovers new Defs contributed by the active mod list.
 - Gene tracker recalculation is requested through the game's internal Notify_GenesChanged method after settings changes. The periodic pawn scan only checks for missing genes and does not repeatedly force cache recalculation. Some appearance, age activation and other external caches may still need pawn regeneration or a game reload to fully refresh.
 
