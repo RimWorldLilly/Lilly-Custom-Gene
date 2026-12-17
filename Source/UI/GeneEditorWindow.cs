@@ -246,66 +246,91 @@ namespace Lilly.CustomGene.UI
             Func<TDef, string> key, Func<TDef, string> label, int category) where TDef : Def
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
-            List<GeneValueSetting> visible = settings
+            var groups = settings
                 .Where(x => x != null && lookup.TryGetValue(x.Key, out TDef def)
                     && IsVisible(label(def), x.Key, def.modContentPack?.Name, def.description))
-                .OrderBy(x => label(lookup[x.Key]), StringComparer.OrdinalIgnoreCase)
-                .ThenBy(x => x.Key, StringComparer.Ordinal).ToList();
+                .Select(x => new { Setting = x, Def = lookup[x.Key] })
+                .GroupBy(x => x.Def.modContentPack?.Name ?? "Core")
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
-            int enabledCount = CountEnabled(settings);
+            int visibleCount = groups.Sum(g => g.Count());
             Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                "로드된 Def " + defs.Count + "개  |  검색 결과 " + visible.Count + "개  |  선택 " + enabledCount + "개");
+                "로드된 Def " + defs.Count + "개  |  검색 결과 " + visibleCount + "개  |  선택 " + CountEnabled(settings) + "개");
+
+            const float headerHeight = 24f;
+            const float rowHeight = 30f;
+            const float groupGap = 7f;
+            float contentHeight = 0f;
+            foreach (var group in groups)
+                contentHeight += headerHeight + ((group.Count() + 1) / 2) * rowHeight + groupGap;
 
             Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
             float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
-            int rowCount = (visible.Count + 1) / 2;
-            float rowHeight = 30f;
-            Rect viewRect = new Rect(0f, 0f, contentWidth,
-                Mathf.Max(scrollRect.height, rowCount * rowHeight));
+            Rect viewRect = new Rect(0f, 0f, contentWidth, Mathf.Max(scrollRect.height, contentHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
+            float y = 0f;
             float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
             float valueWidth = Mathf.Min(90f, columnWidth * 0.38f);
-            for (int i = 0; i < visible.Count; i++)
+            foreach (var group in groups)
             {
-                GeneValueSetting entry = visible[i];
-                TDef def = lookup[entry.Key];
-                int column = i % 2;
-                int rowIndex = i / 2;
-                float x = column * (columnWidth + ColumnGap);
-                float y = rowIndex * rowHeight;
-                Rect row = new Rect(x, y, columnWidth, 26f);
-
-                bool enabled = entry.Enabled;
-                Rect checkRect = new Rect(row.x, row.y, Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
-                Widgets.CheckboxLabeled(checkRect, label(def) + " [" + entry.Key + "]", ref enabled);
-                if (enabled != entry.Enabled)
+                DrawModGroupHeader(new Rect(0f, y, viewRect.width, headerHeight), group.Key, group.Count());
+                y += headerHeight;
+                int i = 0;
+                foreach (var item in group)
                 {
-                    entry.Enabled = enabled;
-                    settingsChanged = true;
-                }
+                    GeneValueSetting entry = item.Setting;
+                    TDef def = item.Def;
+                    int column = i % 2;
+                    int rowIndex = i / 2;
+                    float x = column * (columnWidth + ColumnGap);
+                    float rowY = y + rowIndex * rowHeight;
+                    Rect row = new Rect(x, rowY, columnWidth, 26f);
 
-                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
-                string bufferKey = category + ":" + entry.Key;
-                if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
-                    buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + i);
-                string next = Widgets.TextField(valueRect, buffer);
-                numericBuffers[bufferKey] = next;
-                if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
-                    && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
-                    && Math.Abs(parsed - entry.Value) > 0.000001f)
-                {
-                    entry.Value = parsed;
-                    settingsChanged = true;
-                }
+                    bool enabled = entry.Enabled;
+                    Rect checkRect = new Rect(row.x, row.y, Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
+                    Widgets.CheckboxLabeled(checkRect, label(def) + " [" + entry.Key + "]", ref enabled);
+                    if (enabled != entry.Enabled)
+                    {
+                        entry.Enabled = enabled;
+                        settingsChanged = true;
+                    }
 
-                TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n출처: "
-                    + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
-                    + (def.modContentPack?.PackageId ?? "Ludeon.Core")
-                    + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
+                    Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
+                    string bufferKey = category + ":" + entry.Key;
+                    if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                        buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
+                    GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + i);
+                    string next = Widgets.TextField(valueRect, buffer);
+                    numericBuffers[bufferKey] = next;
+                    if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                        && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
+                        && Math.Abs(parsed - entry.Value) > 0.000001f)
+                    {
+                        entry.Value = parsed;
+                        settingsChanged = true;
+                    }
+
+                    TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n모드: "
+                        + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
+                        + (def.modContentPack?.PackageId ?? "Ludeon.Core")
+                        + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
+                    i++;
+                }
+                y += ((group.Count() + 1) / 2) * rowHeight + groupGap;
             }
             Widgets.EndScrollView();
+        }
+
+        private static void DrawModGroupHeader(Rect rect, string modName, int count)
+        {
+            Widgets.DrawBoxSolid(rect, new Color(0.035f, 0.19f, 0.20f, 0.96f));
+            Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 3f, rect.height), new Color(0.20f, 0.82f, 0.82f, 1f));
+            GUI.color = new Color(0.72f, 0.94f, 0.94f, 1f);
+            Widgets.Label(new Rect(rect.x + 10f, rect.y + 2f, rect.width - 16f, rect.height - 4f),
+                modName + "  (" + count + ")");
+            GUI.color = Color.white;
         }
 
         private void DrawNumericFields(Rect rect)
@@ -416,44 +441,57 @@ namespace Lilly.CustomGene.UI
             Func<TDef, string> key, Func<TDef, string> label) where TDef : Def
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
-            List<GeneToggleSetting> visible = settings
+            var groups = settings
                 .Where(x => x != null && lookup.TryGetValue(x.DefName, out TDef def)
                     && IsVisible(label(def), x.DefName, def.modContentPack?.Name, def.description))
-                .OrderBy(x => label(lookup[x.DefName]), StringComparer.OrdinalIgnoreCase)
-                .ThenBy(x => x.DefName, StringComparer.Ordinal).ToList();
+                .Select(x => new { Setting = x, Def = lookup[x.DefName] })
+                .GroupBy(x => x.Def.modContentPack?.Name ?? "Core")
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
 
+            int visibleCount = groups.Sum(g => g.Count());
             Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                "검색 결과 " + visible.Count + "개  |  선택 " + CountToggleEnabled(settings) + "개");
+                "검색 결과 " + visibleCount + "개  |  선택 " + CountToggleEnabled(settings) + "개");
+            const float headerHeight = 24f;
+            const float rowHeight = 28f;
+            const float groupGap = 7f;
+            float contentHeight = groups.Sum(g => headerHeight + ((g.Count() + 1) / 2) * rowHeight + groupGap);
+
             Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
             float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
-            int rowCount = (visible.Count + 1) / 2;
-            const float rowHeight = 28f;
-            Rect viewRect = new Rect(0f, 0f, contentWidth,
-                Mathf.Max(scrollRect.height, rowCount * rowHeight));
+            Rect viewRect = new Rect(0f, 0f, contentWidth, Mathf.Max(scrollRect.height, contentHeight));
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
+            float y = 0f;
             float columnWidth = Mathf.Max(0f, (viewRect.width - ColumnGap) / 2f);
-            for (int i = 0; i < visible.Count; i++)
+            foreach (var group in groups)
             {
-                GeneToggleSetting entry = visible[i];
-                TDef def = lookup[entry.DefName];
-                int column = i % 2;
-                int rowIndex = i / 2;
-                float x = column * (columnWidth + ColumnGap);
-                float y = rowIndex * rowHeight;
-                Rect row = new Rect(x, y, columnWidth, 25f);
-
-                bool enabled = entry.Enabled;
-                Widgets.CheckboxLabeled(row, label(def) + " [" + entry.DefName + "]", ref enabled);
-                if (enabled != entry.Enabled)
+                DrawModGroupHeader(new Rect(0f, y, viewRect.width, headerHeight), group.Key, group.Count());
+                y += headerHeight;
+                int i = 0;
+                foreach (var item in group)
                 {
-                    entry.Enabled = enabled;
-                    settingsChanged = true;
-                }
+                    GeneToggleSetting entry = item.Setting;
+                    TDef def = item.Def;
+                    int column = i % 2;
+                    int rowIndex = i / 2;
+                    float x = column * (columnWidth + ColumnGap);
+                    Rect row = new Rect(x, y + rowIndex * rowHeight, columnWidth, 25f);
 
-                TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n출처: "
-                    + (def.modContentPack?.Name ?? "Core")
-                    + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
+                    bool enabled = entry.Enabled;
+                    Widgets.CheckboxLabeled(row, label(def) + " [" + entry.DefName + "]", ref enabled);
+                    if (enabled != entry.Enabled)
+                    {
+                        entry.Enabled = enabled;
+                        settingsChanged = true;
+                    }
+
+                    TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n모드: "
+                        + (def.modContentPack?.Name ?? "Core")
+                        + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
+                    i++;
+                }
+                y += ((group.Count() + 1) / 2) * rowHeight + groupGap;
             }
             Widgets.EndScrollView();
         }
