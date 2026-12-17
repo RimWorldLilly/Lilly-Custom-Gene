@@ -1,4 +1,5 @@
 1.1.18
+- Corrected the expanded panel height and ensured global search opens the first category that actually contains a matching Def.
 - Moved gene effect editing into the main Mod Options page.
 - Replaced the separate editor window with expandable/collapsible categories, global search and two-column option lists.
 - Effect changes now save and apply automatically when a setting is changed.
