@@ -45,7 +45,7 @@ namespace Lilly.CustomGene.UI
 
         public float GetHeight()
         {
-            return 58f + Categories.Length * (HeaderHeight + HeaderSpacing)
+            return 82f + Categories.Length * (HeaderHeight + HeaderSpacing)
                 + (expandedCategory >= 0 ? ExpandedHeight + 8f : 0f);
         }
 
@@ -226,12 +226,12 @@ namespace Lilly.CustomGene.UI
             return settings.Count(x => x != null && x.Enabled);
         }
 
-        private static int CountValueList<TDef>(List<GeneValueSetting> settings, List<TDef> defs,
+        private int CountValueList<TDef>(List<GeneValueSetting> settings, List<TDef> defs,
             Func<TDef, string> key, Func<TDef, string> label) where TDef : Def
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
             return settings.Count(x => x != null && lookup.TryGetValue(x.Key, out TDef def)
-                && IsSearchMatch(label(def), x.Key, def.modContentPack?.Name, def.description, null));
+                && IsVisible(label(def), x.Key, def.modContentPack?.Name, def.description));
         }
 
         private int CountToggleList<TDef>(List<GeneToggleSetting> settings, List<TDef> defs,
@@ -467,15 +467,6 @@ namespace Lilly.CustomGene.UI
         private bool IsVisible(string label, string defName, string modName, string description = null)
         {
             return IsSearchMatch(label, defName, modName, description, searchText);
-        }
-
-        private static bool IsSearchMatch(string label, string defName, string modName,
-            string description, string search)
-        {
-            if (string.IsNullOrWhiteSpace(search))
-                return true;
-            return Contains(label, search) || Contains(defName, search)
-                || Contains(modName, search) || Contains(description, search);
         }
 
         private static bool Contains(string source, string value)
