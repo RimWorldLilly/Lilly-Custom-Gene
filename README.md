@@ -27,10 +27,10 @@ Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and
 
 ## Important behavior
 
-- Race-based application affects newly generated pawns and existing living pawns discovered when settings are applied.
-- Xenotype selection edits loaded XenotypeDef.genes lists and also applies the gene to existing matching pawns.
+- Race-based application affects newly generated pawns. A lightweight GameComponent scan also handles pawns in loaded saves and pawns created through alternate generation paths.
+- Xenotype selection edits loaded XenotypeDef.genes lists and also applies the gene to existing matching pawns. A GameComponent scan checks existing living pawns during play.
 - Unselecting a target prevents future automatic application. It does not remove genes already added to existing pawns.
 - The custom gene is not randomly selected by the game (selectionWeight=0, canGenerateInGeneSet=false).
-- Definition options are discovered when the game loads. Restart after changing the active mod list to refresh available options.
+- Definition options are discovered after core Defs load. Restart after changing the active mod list to refresh available options. Existing pawns are checked every 250 game ticks.
 
 See AI_WORK_GUIDE.md for implementation details and handoff notes.
