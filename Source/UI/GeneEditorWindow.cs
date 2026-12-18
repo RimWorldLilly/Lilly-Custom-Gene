@@ -339,9 +339,12 @@ namespace Lilly.CustomGene.UI
                 Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
 
                 bool enabled = entry.Enabled;
-                Rect checkRect = new Rect(row.x, row.y,
-                    Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
-                Widgets.CheckboxLabeled(checkRect, label(def), ref enabled);
+                Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
+                Rect labelRect = new Rect(row.x + 30f, row.y,
+                    Mathf.Max(0f, row.width - valueWidth - 38f), row.height);
+                Widgets.Label(labelRect, label(def));
+                if (Widgets.ButtonInvisible(labelRect))
+                    enabled = !enabled;
                 if (enabled != entry.Enabled)
                 {
                     entry.Enabled = enabled;
@@ -750,8 +753,11 @@ namespace Lilly.CustomGene.UI
 
                 bool enabled = entry.Enabled;
                 Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
-                Widgets.Label(new Rect(row.x + 30f, row.y,
-                    Mathf.Max(0f, row.width - 30f), row.height), label(def));
+                Rect labelRect = new Rect(row.x + 30f, row.y,
+                    Mathf.Max(0f, row.width - 30f), row.height);
+                Widgets.Label(labelRect, label(def));
+                if (Widgets.ButtonInvisible(labelRect))
+                    enabled = !enabled;
                 if (enabled != entry.Enabled)
                 {
                     entry.Enabled = enabled;

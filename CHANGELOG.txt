@@ -1,3 +1,11 @@
+v1.2.61
+
+----------------------------------------
+
+1.2.61
+- Fixed the remaining numeric Def list rows so the checkbox is anchored before the item name instead of at the far right of the row.
+- The item name remains clickable and toggles the same checkbox state; the numeric value editor stays aligned at the right.
+
 v1.2.60
 
 ----------------------------------------

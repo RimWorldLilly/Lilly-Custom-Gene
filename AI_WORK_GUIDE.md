@@ -138,3 +138,10 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Reusing the editor instance preserves search, expanded category, per-category filters, source-mod choice and scroll positions when the window is reopened.
 - Both numeric/value lists and toggle lists use `Mathf.Clamp(width * 0.31f, 216f, 304f)` for the left source-mod pane (double the former width limits).
 - Effect-row selection checkboxes must be drawn explicitly at the left edge using `Widgets.Checkbox`; text labels begin to their right. Avoid `Widgets.CheckboxLabeled` for these rows because its checkbox is positioned at the far right edge of the supplied Rect.
+
+
+## Checkbox placement in effect rows
+
+- In numeric Def lists and toggle Def lists, draw a standalone checkbox at the left edge using `Widgets.Checkbox`, then draw the entry name in a separate label rect beginning 30 pixels to the right.
+- Make the label rect clickable with `Widgets.ButtonInvisible` so clicking the name still toggles the selection.
+- Keep numeric entry fields aligned at the right; never use `Widgets.CheckboxLabeled` for these long Def rows because it draws the checkbox at the far right of the supplied rectangle.
