@@ -18,7 +18,7 @@ namespace Lilly.CustomGene.UI
     {
         private const float HeaderHeight = 28f;
         private const float HeaderSpacing = 4f;
-        private const float ExpandedHeight = 252f;
+        private const float ExpandedHeight = 504f;
 
         private readonly LillyCustomGeneMod mod;
         private readonly Dictionary<int, Vector2> entryScrollPositions = new Dictionary<int, Vector2>();

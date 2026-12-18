@@ -1,3 +1,11 @@
+v1.2.57
+
+----------------------------------------
+
+1.2.57
+- Doubled the expanded gene-effect category panel height from 252 to 504 pixels.
+- The settings page height calculation automatically uses the expanded panel height.
+
 v1.2.56
 
 ----------------------------------------
