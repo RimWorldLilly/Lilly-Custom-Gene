@@ -66,7 +66,7 @@ namespace Lilly.CustomGene.Settings
                 Scribe.saver.InitSaving(path, RootNodeName);
                 savingStarted = true;
                 int version = CurrentPresetVersion;
-                Scribe_Values.Look(ref version, "presetVersion", CurrentPresetVersion);
+                Scribe_Values.Look(ref version, "presetVersion", CurrentPresetVersion, true);
                 snapshot.ExposeData();
                 Scribe.saver.FinalizeSaving();
                 savingStarted = false;

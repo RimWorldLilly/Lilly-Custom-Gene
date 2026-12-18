@@ -1,3 +1,11 @@
+v1.2.55
+
+----------------------------------------
+
+1.2.55
+- Fixed preset version metadata being omitted by Scribe's default-value optimization.
+- Added the missing generic collection namespace import to the Mod Options entry.
+
 v1.2.54
 
 ----------------------------------------
