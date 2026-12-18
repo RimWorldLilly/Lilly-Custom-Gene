@@ -1,3 +1,12 @@
+v1.2.63
+
+----------------------------------------
+
+1.2.63
+- Added a '신체 부위 파괴 면역' category backed by BodyPartDef selections. Selected parts on active LillyCustomGene carriers cannot transition to MissingPart from accumulated injury damage.
+- Added persistent and preset-aware ProtectedBodyParts settings, including reset/default handling.
+- The protection preserves injuries and does not restore parts already missing or prevent surgical/direct part removal.
+
 v1.2.62
 
 ----------------------------------------

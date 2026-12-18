@@ -14,6 +14,7 @@ namespace Lilly.CustomGene.Gene
     {
         private const string GeneDefName = "LillyCustomGene";
         private const string MoodThoughtDefName = "MoodOffsetVeryHappyLillyCustomGene";
+        private static readonly HashSet<string> ProtectedBodyPartDefNames = new HashSet<string>(StringComparer.Ordinal);
         private static readonly FieldInfo GeneCachedDescriptionField =
             typeof(GeneDef).GetField("cachedDescription", BindingFlags.Instance | BindingFlags.NonPublic);
         private static GeneDef cachedGene;
@@ -44,6 +45,7 @@ namespace Lilly.CustomGene.Gene
                 return;
 
             settings.EnsureDefaults();
+            RefreshProtectedBodyPartCache(settings);
             GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
             if (gene == null)
             {
@@ -69,6 +71,34 @@ namespace Lilly.CustomGene.Gene
             ApplyMoodEffectSettings(gene, settings);
             ApplyXenotypeTargets(settings, gene);
             ApplyToExistingPawns(true);
+        }
+
+        private static void RefreshProtectedBodyPartCache(CustomGeneSettings settings)
+        {
+            ProtectedBodyPartDefNames.Clear();
+            if (settings?.ProtectedBodyParts == null)
+                return;
+
+            foreach (GeneToggleSetting entry in settings.ProtectedBodyParts)
+            {
+                if (entry != null && entry.Enabled && !string.IsNullOrEmpty(entry.DefName))
+                    ProtectedBodyPartDefNames.Add(entry.DefName);
+            }
+        }
+
+        /// <summary>
+        /// True only for an active LillyCustomGene carrier and an enabled protected body part.
+        /// </summary>
+        public static bool ShouldProtectBodyPart(Pawn pawn, BodyPartRecord part)
+        {
+            if (!ModsConfig.BiotechActive || pawn?.genes == null || part?.def == null
+                || ProtectedBodyPartDefNames.Count == 0)
+                return false;
+
+            GeneDef customGene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
+            return customGene != null
+                && pawn.genes.HasActiveGene(customGene)
+                && ProtectedBodyPartDefNames.Contains(part.def.defName);
         }
 
         /// <summary>

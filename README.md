@@ -13,13 +13,14 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.
-- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, Hediff immunity, HediffGiver prevention and abilities.
+- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, Hediff immunity, HediffGiver prevention, protected body parts and abilities.
 - The '질병·부상 면역 부여' option grants immunity to selected conditions; it neither applies them nor removes existing conditions. '상태 발생 차단' prevents selected HediffGiver sources from applying conditions, but does not remove conditions already present.
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
 - Supports named XML presets for backing up, sharing and restoring the complete configuration.
 - Provides a manual '기존 폰에 즉시 반영' button to reapply GeneDef settings and refresh existing LillyCustomGene carriers and their caches during a loaded game.
+- Provides a '신체 부위 파괴 면역' effect category: select BodyPartDefs that must not become missing from injury damage on active LillyCustomGene carriers. Injuries still apply; already missing parts and surgical/direct removal are not restored or blocked.
 - Provides independent reset buttons for gene effects, target races and target xenotypes. Each reset affects only its own settings group and requires confirmation.
 - Opens the gene-effect editor in a dedicated scrollable window from Mod Options, with expandable categories, global search, a widened source-mod selector, one-mod-at-a-time single-column lists, independent category scrolling and per-mod bulk selection.
 - Provides category filters for all/selected/unselected entries and bulk select/clear for the currently selected source mod or all mods together, limited to current search results.

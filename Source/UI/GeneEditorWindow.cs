@@ -48,7 +48,7 @@ namespace Lilly.CustomGene.UI
         {
             "스탯 가산", "스탯 배율", "기술 적성", "신체 능력", "피해 유형별 배율",
             "GeneDef 숫자 필드", "GeneDef Boolean 필드", "욕구 활성화", "욕구 비활성화",
-            "질병·부상 면역 부여", "상태 발생 차단", "능력 부여", "기본 기분 효과"
+            "질병·부상 면역 부여", "상태 발생 차단", "능력 부여", "신체 부위 파괴 면역", "기본 기분 효과"
         };
 
         public GeneEffectSettingsUI(LillyCustomGeneMod mod)
@@ -197,6 +197,12 @@ namespace Lilly.CustomGene.UI
                         x => x.defName, x => x.LabelCap.ToString(), category);
                     break;
                 case 12:
+                    DrawToggleList(rect, mod.Settings.ProtectedBodyParts,
+                        DefDatabase<BodyPartDef>.AllDefsListForReading,
+                        x => x.defName, x => x.LabelCap.ToString(), category,
+                        "선택한 신체 부위는 LillyCustomGene을 가진 폰에게 일반 피해가 누적되어도 파괴된 부위로 처리되지 않습니다. 부상은 계속 적용됩니다. 이미 사라진 부위, 수술 또는 직접 제거된 부위는 복구하지 않습니다.");
+                    break;
+                case 13:
                     DrawMoodEffectSettings(rect);
                     break;
             }
@@ -226,7 +232,10 @@ namespace Lilly.CustomGene.UI
                 case 9: return CountToggleList(mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
                 case 10: return CountToggleList(mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
                 case 11: return CountToggleList(mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
-                case 12:
+                case 12: return CountToggleList(mod.Settings.ProtectedBodyParts,
+                    DefDatabase<BodyPartDef>.AllDefsListForReading,
+                    x => x.defName, x => x.LabelCap.ToString());
+                case 13:
                     return IsVisible("기본 기분 효과", "MoodOffsetVeryHappyLillyCustomGene",
                         "Lilly Custom Gene", "유전자를 가진 폰에게 지속적으로 적용되는 기분 효과") ? 1 : 0;
                 default: return 0;
@@ -249,7 +258,8 @@ namespace Lilly.CustomGene.UI
                 case 9: return CountToggleEnabled(mod.Settings.ImmuneHediffs);
                 case 10: return CountToggleEnabled(mod.Settings.PreventHediffs);
                 case 11: return CountToggleEnabled(mod.Settings.Abilities);
-                case 12: return mod.Settings.MoodEffectEnabled ? 1 : 0;
+                case 12: return CountToggleEnabled(mod.Settings.ProtectedBodyParts);
+                case 13: return mod.Settings.MoodEffectEnabled ? 1 : 0;
                 default: return 0;
             }
         }
