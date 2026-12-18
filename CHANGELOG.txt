@@ -1,3 +1,13 @@
+v1.2.56
+
+----------------------------------------
+
+1.2.56
+- Reworked Def-backed effect lists into a source-mod selector and a one-mod-at-a-time entry list.
+- Added independent per-category scrolling, All/Selected/Unselected filters and per-mod bulk select/clear for search results.
+- Shortened item rows by moving DefNames to tooltips.
+- Clarified that '질병·부상 면역 부여' grants immunity and does not apply or remove Hediffs; clarified HediffGiver prevention semantics.
+
 v1.2.55
 
 ----------------------------------------

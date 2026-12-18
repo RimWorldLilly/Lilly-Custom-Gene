@@ -19,7 +19,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The options page has independent pickers for target pawn races and target xenotypes.
 - The options page embeds `GeneEffectSettingsUI` directly; gene effects are no longer opened in a separate full-screen window.
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
-- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) are grouped by their providing mod. Group headings use the same dark-teal background, cyan accent stripe and light text as the target picker; the heading itself is not selectable.
+- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) use a split view: the left pane selects one source mod and the right pane shows only that mod's entries. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description.
+- Every category has its own entry scroll position, source-mod selection and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
+- When one source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. They do not override the selected/unselected display filter. The All Mods view intentionally hides bulk actions to avoid accidentally changing every provider at once.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - The main options page has a preset-name field with Save and Load controls. Load opens a FloatMenu listing user presets; selecting one replaces the complete settings snapshot, then saves and reapplies it.
 - Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, all numeric/toggle/Boolean effect settings and mood-effect settings.
@@ -34,7 +36,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Existing living pawns are checked when settings are applied and every 250 game ticks by CustomGeneGameComponent, including after loading saved games.
 - Duplicate addition is prevented by checking pawn.genes.GenesListForReading.
 - The custom gene is not randomly chosen by the game.
-- Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records. NeedDef can be selected for either enablesNeeds or disablesNeeds.
+- Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef and AbilityDef records. NeedDef can be selected for either enablesNeeds or disablesNeeds. The '질병·부상 면역 부여' category writes HediffDefs to GeneDef.makeImmuneTo: it grants immunity to selected conditions; it neither adds those conditions nor removes ones already present. '상태 발생 차단' writes to GeneDef.hediffGiversCannotGive and blocks the selected HediffGiver sources from applying those conditions; it also does not remove existing conditions.
 - Public numeric and Boolean instance fields on GeneDef are reflected into editable settings.
 - GeneDef changes restore the captured XML baseline, then apply enabled entries. Enabled and disabled NeedDef lists both support checkbox selection and are serialized independently.
 
@@ -51,7 +53,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
-| Source/UI/GeneEditorWindow.cs | Inline expandable gene-effect settings UI, global search, full-width single-column Def lists, mood controls and numeric edit buffers |
+| Source/UI/GeneEditorWindow.cs | Inline expandable gene-effect settings UI, global search, per-category scroll/filter state, source-mod list panes, bulk selection controls, mood controls and numeric edit buffers |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
 | Defs/ThoughtDefs/CustomGeneThoughts.xml | The gene-linked permanent mood ThoughtDef |
 | Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
@@ -95,3 +97,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Target picker group heading style
 
 - In `TargetDefPickerWindow`, each source-mod group title uses a dark teal background, a narrow cyan accent stripe and light text. Do not add a textual `출처 모드` prefix; selectable Def rows remain in the default style below the colored title.
+
+
+## Gene-effect list browsing and Hediff semantics
+
+- Def-backed lists use a left source-mod selector and a right single-column entry list. The selected source mod defaults to Core when present, otherwise the first alphabetical mod. '모든 모드' is available as an explicit selection.
+- The filter buttons are independent per category: 전체, 선택됨, 미선택. Each category retains its own entry and mod-selector scroll positions.
+- Bulk select/clear applies to the current source mod and the current global search results. The selected/unselected filter affects display only, not the scope of bulk changes. Bulk actions are hidden in the '모든 모드' view.
+- In the '질병·부상 면역 부여' category, checked HediffDefs are added to GeneDef.makeImmuneTo. This grants immunity; it does not apply the Hediff and does not remove an existing Hediff.
+- In the '상태 발생 차단' category, checked HediffDefs are added to GeneDef.hediffGiversCannotGive. This blocks those conditions from being generated by HediffGiver sources; it does not remove existing Hediffs.

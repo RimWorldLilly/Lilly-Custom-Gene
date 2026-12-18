@@ -19,10 +19,12 @@ namespace Lilly.CustomGene.UI
         private const float HeaderHeight = 28f;
         private const float HeaderSpacing = 4f;
         private const float ExpandedHeight = 252f;
-        private const float ColumnGap = 12f;
 
         private readonly LillyCustomGeneMod mod;
-        private Vector2 scrollPosition;
+        private readonly Dictionary<int, Vector2> entryScrollPositions = new Dictionary<int, Vector2>();
+        private readonly Dictionary<int, Vector2> modScrollPositions = new Dictionary<int, Vector2>();
+        private readonly Dictionary<int, string> selectedModByCategory = new Dictionary<int, string>();
+        private readonly Dictionary<int, int> selectionFilterByCategory = new Dictionary<int, int>();
         private string searchText = "";
         private string previousSearchText = "";
         private int expandedCategory = 0;
@@ -31,11 +33,23 @@ namespace Lilly.CustomGene.UI
         private readonly Dictionary<string, string> numericBuffers =
             new Dictionary<string, string>(StringComparer.Ordinal);
 
+        private const string AllModsKey = "*";
+        private const int FilterAll = 0;
+        private const int FilterSelected = 1;
+        private const int FilterUnselected = 2;
+
+        private sealed class ModGroupInfo
+        {
+            public string Name;
+            public int Count;
+            public int SelectedCount;
+        }
+
         private static readonly string[] Categories =
         {
             "스탯 가산", "스탯 배율", "기술 적성", "신체 능력", "피해 유형별 배율",
             "GeneDef 숫자 필드", "GeneDef Boolean 필드", "욕구 활성화", "욕구 비활성화",
-            "질병·부상 면역", "상태 발생 차단", "능력 부여", "기본 기분 효과"
+            "질병·부상 면역 부여", "상태 발생 차단", "능력 부여", "기본 기분 효과"
         };
 
         public GeneEffectSettingsUI(LillyCustomGeneMod mod)
@@ -63,13 +77,13 @@ namespace Lilly.CustomGene.UI
             if (!string.Equals(newSearch, searchText, StringComparison.Ordinal))
             {
                 searchText = newSearch;
-                scrollPosition = Vector2.zero;
+                ResetAllScrollPositions();
             }
 
             if (Widgets.ButtonText(new Rect(rect.xMax - 54f, y, 54f, 26f), "지우기"))
             {
                 searchText = "";
-                scrollPosition = Vector2.zero;
+                ResetAllScrollPositions();
             }
             TooltipHandler.TipRegion(searchRect, "표시 이름, DefName, 모드 이름 또는 GeneDef 필드명 검색");
 
@@ -82,7 +96,7 @@ namespace Lilly.CustomGene.UI
                     if (firstMatch >= 0 && firstMatch != expandedCategory)
                     {
                         expandedCategory = firstMatch;
-                        scrollPosition = Vector2.zero;
+                        ResetAllScrollPositions();
                     }
                 }
             }
@@ -100,7 +114,6 @@ namespace Lilly.CustomGene.UI
                 if (Widgets.ButtonText(new Rect(rect.x, y, rect.width, HeaderHeight), buttonLabel))
                 {
                     expandedCategory = expandedCategory == i ? -1 : i;
-                    scrollPosition = Vector2.zero;
                 }
 
                 y += HeaderHeight + HeaderSpacing;
@@ -147,23 +160,25 @@ namespace Lilly.CustomGene.UI
                     break;
                 case 7:
                     DrawToggleList(rect, mod.Settings.EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString());
+                        x => x.defName, x => x.LabelCap.ToString(), category);
                     break;
                 case 8:
                     DrawToggleList(rect, mod.Settings.DisabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString());
+                        x => x.defName, x => x.LabelCap.ToString(), category);
                     break;
                 case 9:
                     DrawToggleList(rect, mod.Settings.ImmuneHediffs, DefDatabase<HediffDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString());
+                        x => x.defName, x => x.LabelCap.ToString(), category,
+                        "선택한 질병·부상에 대한 면역을 유전자에 부여합니다. 이미 있는 상태를 제거하거나 새로 부여하지 않습니다.");
                     break;
                 case 10:
                     DrawToggleList(rect, mod.Settings.PreventHediffs, DefDatabase<HediffDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString());
+                        x => x.defName, x => x.LabelCap.ToString(), category,
+                        "선택한 HediffGiver가 해당 상태를 발생시키지 못하게 막습니다. 이미 적용된 상태를 제거하지는 않습니다.");
                     break;
                 case 11:
                     DrawToggleList(rect, mod.Settings.Abilities, DefDatabase<AbilityDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString());
+                        x => x.defName, x => x.LabelCap.ToString(), category);
                     break;
                 case 12:
                     DrawMoodEffectSettings(rect);
@@ -253,83 +268,234 @@ namespace Lilly.CustomGene.UI
             Func<TDef, string> key, Func<TDef, string> label, int category) where TDef : Def
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
-            var groups = settings
+            var entries = settings
                 .Where(x => x != null && lookup.TryGetValue(x.Key, out TDef def)
                     && IsVisible(label(def), x.Key, def.modContentPack?.Name, def.description))
                 .Select(x => new { Setting = x, Def = lookup[x.Key] })
-                .GroupBy(x => x.Def.modContentPack?.Name ?? "Core")
-                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            int visibleCount = groups.Sum(g => g.Count());
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                "로드된 Def " + defs.Count + "개  |  검색 결과 " + visibleCount + "개  |  선택 " + CountEnabled(settings) + "개");
+            List<ModGroupInfo> groups = BuildModGroups(entries,
+                x => x.Def.modContentPack?.Name ?? "Core", x => x.Setting.Enabled);
+            float selectorWidth = Mathf.Clamp(rect.width * 0.31f, 108f, 152f);
+            Rect selectorRect = new Rect(rect.x, rect.y, selectorWidth, rect.height);
+            Rect listRect = new Rect(selectorRect.xMax + 8f, rect.y,
+                Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
+            string selectedMod = DrawModSelector(selectorRect, category, groups);
 
-            const float headerHeight = 24f;
-            const float rowHeight = 30f;
-            const float groupGap = 7f;
-            float contentHeight = groups.Sum(g => headerHeight + g.Count() * rowHeight + groupGap);
+            var scopedEntries = selectedMod == AllModsKey
+                ? entries
+                : entries.Where(x => string.Equals(x.Def.modContentPack?.Name ?? "Core",
+                    selectedMod, StringComparison.Ordinal)).ToList();
+            int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
-            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
-            Rect viewRect = new Rect(0f, 0f, contentWidth, Mathf.Max(scrollRect.height, contentHeight));
-            Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
-
-            float y = 0f;
-            float valueWidth = Mathf.Min(100f, viewRect.width * 0.24f);
-            foreach (var group in groups)
+            Action<bool> bulkAction = selectedMod == AllModsKey ? null : new Action<bool>(select =>
             {
-                DrawModGroupHeader(new Rect(0f, y, viewRect.width, headerHeight), group.Key, group.Count());
-                y += headerHeight;
-                foreach (var item in group)
+                foreach (var item in scopedEntries)
                 {
-                    GeneValueSetting entry = item.Setting;
-                    TDef def = item.Def;
-                    Rect row = new Rect(0f, y, viewRect.width, 26f);
-
-                    bool enabled = entry.Enabled;
-                    Rect checkRect = new Rect(row.x, row.y, Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
-                    Widgets.CheckboxLabeled(checkRect, label(def) + " [" + entry.Key + "]", ref enabled);
-                    if (enabled != entry.Enabled)
+                    if (item.Setting.Enabled != select)
                     {
-                        entry.Enabled = enabled;
+                        item.Setting.Enabled = select;
                         settingsChanged = true;
                     }
-
-                    Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
-                    string bufferKey = category + ":" + entry.Key;
-                    if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
-                        buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
-                    GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + entry.Key);
-                    string next = Widgets.TextField(valueRect, buffer);
-                    numericBuffers[bufferKey] = next;
-                    if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
-                        && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
-                        && Math.Abs(parsed - entry.Value) > 0.000001f)
-                    {
-                        entry.Value = parsed;
-                        settingsChanged = true;
-                    }
-
-                    TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n모드: "
-                        + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
-                        + (def.modContentPack?.PackageId ?? "Ludeon.Core")
-                        + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
-                    y += rowHeight;
                 }
-                y += groupGap;
+            });
+
+            Rect scrollRect = DrawListToolbar(listRect, category,
+                selectedMod == AllModsKey ? "모든 모드" : selectedMod,
+                scopedEntries.Count, selectedCount, bulkAction);
+            var visibleEntries = scopedEntries
+                .Where(x => MatchesSelectionFilter(category, x.Setting.Enabled))
+                .ToList();
+
+            const float rowHeight = 30f;
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            Rect viewRect = new Rect(0f, 0f, contentWidth,
+                Mathf.Max(scrollRect.height, visibleEntries.Count * rowHeight));
+            Vector2 scroll = GetEntryScrollPosition(category);
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
+
+            float valueWidth = Mathf.Min(100f, viewRect.width * 0.24f);
+            for (int i = 0; i < visibleEntries.Count; i++)
+            {
+                var item = visibleEntries[i];
+                GeneValueSetting entry = item.Setting;
+                TDef def = item.Def;
+                Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
+
+                bool enabled = entry.Enabled;
+                Rect checkRect = new Rect(row.x, row.y,
+                    Mathf.Max(24f, row.width - valueWidth - 8f), row.height);
+                Widgets.CheckboxLabeled(checkRect, label(def), ref enabled);
+                if (enabled != entry.Enabled)
+                {
+                    entry.Enabled = enabled;
+                    settingsChanged = true;
+                }
+
+                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
+                string bufferKey = category + ":" + entry.Key;
+                if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                    buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
+                GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + entry.Key);
+                string next = Widgets.TextField(valueRect, buffer);
+                numericBuffers[bufferKey] = next;
+                if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                    && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
+                    && Math.Abs(parsed - entry.Value) > 0.000001f)
+                {
+                    entry.Value = parsed;
+                    settingsChanged = true;
+                }
+
+                TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n모드: "
+                    + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
+                    + (def.modContentPack?.PackageId ?? "Ludeon.Core")
+                    + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
             }
+
             Widgets.EndScrollView();
+            entryScrollPositions[category] = scroll;
         }
 
-        private static void DrawModGroupHeader(Rect rect, string modName, int count)
+        private List<ModGroupInfo> BuildModGroups<TEntry>(IEnumerable<TEntry> entries,
+            Func<TEntry, string> getModName, Func<TEntry, bool> isSelected)
         {
-            Widgets.DrawBoxSolid(rect, new Color(0.035f, 0.19f, 0.20f, 0.96f));
-            Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 3f, rect.height), new Color(0.20f, 0.82f, 0.82f, 1f));
-            GUI.color = new Color(0.72f, 0.94f, 0.94f, 1f);
-            Widgets.Label(new Rect(rect.x + 10f, rect.y + 2f, rect.width - 16f, rect.height - 4f),
-                modName + "  (" + count + ")");
-            GUI.color = Color.white;
+            return entries.GroupBy(x => getModName(x) ?? "Core")
+                .Select(g => new ModGroupInfo
+                {
+                    Name = g.Key,
+                    Count = g.Count(),
+                    SelectedCount = g.Count(isSelected)
+                })
+                .OrderBy(g => g.Name == "Core" ? 0 : 1)
+                .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        private string DrawModSelector(Rect rect, int category, List<ModGroupInfo> groups)
+        {
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "모드 선택");
+            string selected = GetSelectedMod(category, groups);
+            int totalCount = groups.Sum(x => x.Count);
+            int totalSelected = groups.Sum(x => x.SelectedCount);
+
+            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, Mathf.Max(0f, rect.height - 22f));
+            float contentHeight = 26f * (groups.Count + 1);
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 16f),
+                Mathf.Max(scrollRect.height, contentHeight));
+            Vector2 scroll = modScrollPositions.TryGetValue(category, out Vector2 saved)
+                ? saved : Vector2.zero;
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
+
+            float y = 0f;
+            DrawModChoice(new Rect(0f, y, viewRect.width, 24f), category,
+                AllModsKey, "모든 모드", totalCount, totalSelected, selected);
+            y += 26f;
+            foreach (ModGroupInfo group in groups)
+            {
+                DrawModChoice(new Rect(0f, y, viewRect.width, 24f), category,
+                    group.Name, group.Name, group.Count, group.SelectedCount, selected);
+                y += 26f;
+            }
+
+            Widgets.EndScrollView();
+            modScrollPositions[category] = scroll;
+            return GetSelectedMod(category, groups);
+        }
+
+        private void DrawModChoice(Rect rect, int category, string key, string label,
+            int count, int selectedCount, string current)
+        {
+            bool isCurrent = string.Equals(key, current, StringComparison.Ordinal);
+            if (isCurrent)
+                Widgets.DrawBoxSolid(rect, new Color(0.08f, 0.26f, 0.28f, 0.95f));
+            string text = label + "  " + selectedCount + "/" + count;
+            if (Widgets.ButtonText(rect, text))
+            {
+                selectedModByCategory[category] = key;
+                entryScrollPositions[category] = Vector2.zero;
+            }
+            TooltipHandler.TipRegion(rect, label + "\n선택 " + selectedCount + " / 전체 " + count);
+        }
+
+        private string GetSelectedMod(int category, List<ModGroupInfo> groups)
+        {
+            if (selectedModByCategory.TryGetValue(category, out string selected)
+                && (selected == AllModsKey || groups.Any(x => x.Name == selected)))
+                return selected;
+
+            selected = groups.Any(x => x.Name == "Core")
+                ? "Core"
+                : (groups.FirstOrDefault()?.Name ?? AllModsKey);
+            selectedModByCategory[category] = selected;
+            return selected;
+        }
+
+        private Rect DrawListToolbar(Rect rect, int category, string scopeName,
+            int itemCount, int selectedCount, Action<bool> bulkAction)
+        {
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
+                scopeName + "  |  검색 " + itemCount + "개  |  선택 " + selectedCount + "개");
+
+            float y = rect.y + 21f;
+            float filterWidth = Mathf.Max(0f, (rect.width - 8f) / 3f);
+            DrawFilterButton(new Rect(rect.x, y, filterWidth, 22f), category, FilterAll, "전체");
+            DrawFilterButton(new Rect(rect.x + filterWidth + 4f, y, filterWidth, 22f),
+                category, FilterSelected, "선택됨");
+            DrawFilterButton(new Rect(rect.x + (filterWidth + 4f) * 2f, y,
+                Mathf.Max(0f, rect.width - (filterWidth + 4f) * 2f), 22f),
+                category, FilterUnselected, "미선택");
+            y += 25f;
+
+            if (bulkAction != null)
+            {
+                float buttonWidth = Mathf.Max(0f, (rect.width - 4f) / 2f);
+                if (Widgets.ButtonText(new Rect(rect.x, y, buttonWidth, 22f), "검색 항목 선택"))
+                    bulkAction(true);
+                if (Widgets.ButtonText(new Rect(rect.x + buttonWidth + 4f, y,
+                    Mathf.Max(0f, rect.width - buttonWidth - 4f), 22f), "검색 항목 해제"))
+                    bulkAction(false);
+                y += 25f;
+            }
+
+            return new Rect(rect.x, y, rect.width, Mathf.Max(0f, rect.yMax - y));
+        }
+
+        private void DrawFilterButton(Rect rect, int category, int filter, string label)
+        {
+            int current = GetSelectionFilter(category);
+            string buttonText = current == filter ? "● " + label : label;
+            if (Widgets.ButtonText(rect, buttonText) && current != filter)
+            {
+                selectionFilterByCategory[category] = filter;
+                entryScrollPositions[category] = Vector2.zero;
+            }
+        }
+
+        private int GetSelectionFilter(int category)
+        {
+            return selectionFilterByCategory.TryGetValue(category, out int filter)
+                ? filter : FilterAll;
+        }
+
+        private bool MatchesSelectionFilter(int category, bool enabled)
+        {
+            int filter = GetSelectionFilter(category);
+            return filter == FilterAll
+                || (filter == FilterSelected && enabled)
+                || (filter == FilterUnselected && !enabled);
+        }
+
+        private Vector2 GetEntryScrollPosition(int category)
+        {
+            return entryScrollPositions.TryGetValue(category, out Vector2 position)
+                ? position : Vector2.zero;
+        }
+
+        private void ResetAllScrollPositions()
+        {
+            entryScrollPositions.Clear();
+            modScrollPositions.Clear();
         }
 
         private void DrawMoodEffectSettings(Rect rect)
@@ -376,18 +542,31 @@ namespace Lilly.CustomGene.UI
 
         private void DrawNumericFields(Rect rect)
         {
-            List<GeneValueSetting> visible = mod.Settings.NumericGeneFields
+            List<GeneValueSetting> searched = mod.Settings.NumericGeneFields
                 .Where(x => x != null && IsVisible(x.Key, x.Key, null))
                 .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase).ToList();
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                "GeneDef 숫자 필드 " + visible.Count + "개");
+            int selectedCount = searched.Count(x => x.Enabled);
+            Rect scrollRect = DrawListToolbar(rect, 5, "GeneDef 숫자 필드",
+                searched.Count, selectedCount, select =>
+                {
+                    foreach (GeneValueSetting entry in searched)
+                    {
+                        if (entry.Enabled != select)
+                        {
+                            entry.Enabled = select;
+                            settingsChanged = true;
+                        }
+                    }
+                });
+            List<GeneValueSetting> visible = searched
+                .Where(x => MatchesSelectionFilter(5, x.Enabled)).ToList();
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
-            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
             const float rowHeight = 30f;
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
             Rect viewRect = new Rect(0f, 0f, contentWidth,
                 Mathf.Max(scrollRect.height, visible.Count * rowHeight));
-            Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
+            Vector2 scroll = GetEntryScrollPosition(5);
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
 
             float valueWidth = Mathf.Min(100f, viewRect.width * 0.24f);
             for (int i = 0; i < visible.Count; i++)
@@ -398,7 +577,7 @@ namespace Lilly.CustomGene.UI
                 bool enabled = entry.Enabled;
                 Widgets.CheckboxLabeled(new Rect(row.x, row.y,
                     Mathf.Max(24f, row.width - valueWidth - 8f), row.height),
-                    entry.Key + " [" + FieldTypeName(entry.Key) + "]", ref enabled);
+                    entry.Key, ref enabled);
                 if (enabled != entry.Enabled)
                 {
                     entry.Enabled = enabled;
@@ -419,24 +598,40 @@ namespace Lilly.CustomGene.UI
                     entry.Value = value;
                     settingsChanged = true;
                 }
+
+                TooltipHandler.TipRegion(row, "GeneDef 필드 타입: " + FieldTypeName(entry.Key));
             }
             Widgets.EndScrollView();
+            entryScrollPositions[5] = scroll;
         }
 
         private void DrawBooleanFields(Rect rect)
         {
-            List<GeneBoolFieldSetting> visible = mod.Settings.BooleanGeneFields
+            List<GeneBoolFieldSetting> searched = mod.Settings.BooleanGeneFields
                 .Where(x => x != null && IsVisible(x.FieldName, x.FieldName, null))
                 .OrderBy(x => x.FieldName, StringComparer.OrdinalIgnoreCase).ToList();
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                "GeneDef Boolean 필드 " + visible.Count + "개");
+            int selectedCount = searched.Count(x => x.UseOverride);
+            Rect scrollRect = DrawListToolbar(rect, 6, "GeneDef Boolean 필드",
+                searched.Count, selectedCount, select =>
+                {
+                    foreach (GeneBoolFieldSetting entry in searched)
+                    {
+                        if (entry.UseOverride != select)
+                        {
+                            entry.UseOverride = select;
+                            settingsChanged = true;
+                        }
+                    }
+                });
+            List<GeneBoolFieldSetting> visible = searched
+                .Where(x => MatchesSelectionFilter(6, x.UseOverride)).ToList();
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
-            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
             const float rowHeight = 30f;
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
             Rect viewRect = new Rect(0f, 0f, contentWidth,
                 Mathf.Max(scrollRect.height, visible.Count * rowHeight));
-            Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
+            Vector2 scroll = GetEntryScrollPosition(6);
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
 
             float valueWidth = Mathf.Min(82f, viewRect.width * 0.22f);
             for (int i = 0; i < visible.Count; i++)
@@ -447,7 +642,7 @@ namespace Lilly.CustomGene.UI
                 bool use = entry.UseOverride;
                 Widgets.CheckboxLabeled(new Rect(row.x, row.y,
                     Mathf.Max(24f, row.width - valueWidth - 8f), row.height),
-                    entry.FieldName + " 사용", ref use);
+                    entry.FieldName, ref use);
                 if (use != entry.UseOverride)
                 {
                     entry.UseOverride = use;
@@ -462,62 +657,94 @@ namespace Lilly.CustomGene.UI
                     entry.Value = value;
                     settingsChanged = true;
                 }
+                TooltipHandler.TipRegion(row, "GeneDef Boolean 필드");
             }
             Widgets.EndScrollView();
+            entryScrollPositions[6] = scroll;
         }
 
         private void DrawToggleList<TDef>(Rect rect, List<GeneToggleSetting> settings, List<TDef> defs,
-            Func<TDef, string> key, Func<TDef, string> label) where TDef : Def
+            Func<TDef, string> key, Func<TDef, string> label, int category, string explanation = null)
+            where TDef : Def
         {
             var lookup = defs.ToDictionary(key, x => x, StringComparer.Ordinal);
-            var groups = settings
+            var entries = settings
                 .Where(x => x != null && lookup.TryGetValue(x.DefName, out TDef def)
                     && IsVisible(label(def), x.DefName, def.modContentPack?.Name, def.description))
                 .Select(x => new { Setting = x, Def = lookup[x.DefName] })
-                .GroupBy(x => x.Def.modContentPack?.Name ?? "Core")
-                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-            int visibleCount = groups.Sum(g => g.Count());
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                "검색 결과 " + visibleCount + "개  |  선택 " + CountToggleEnabled(settings) + "개");
-            const float headerHeight = 24f;
-            const float rowHeight = 28f;
-            const float groupGap = 7f;
-            float contentHeight = groups.Sum(g => headerHeight + g.Count() * rowHeight + groupGap);
-
-            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, rect.height - 22f);
-            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
-            Rect viewRect = new Rect(0f, 0f, contentWidth, Mathf.Max(scrollRect.height, contentHeight));
-            Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
-
-            float y = 0f;
-            foreach (var group in groups)
+            Rect workingRect = rect;
+            if (!string.IsNullOrWhiteSpace(explanation))
             {
-                DrawModGroupHeader(new Rect(0f, y, viewRect.width, headerHeight), group.Key, group.Count());
-                y += headerHeight;
-                foreach (var item in group)
-                {
-                    GeneToggleSetting entry = item.Setting;
-                    TDef def = item.Def;
-                    Rect row = new Rect(0f, y, viewRect.width, 25f);
+                Rect explanationRect = new Rect(rect.x, rect.y, rect.width, 34f);
+                Widgets.Label(explanationRect, explanation);
+                workingRect.y += 36f;
+                workingRect.height = Mathf.Max(0f, workingRect.height - 36f);
+            }
 
-                    bool enabled = entry.Enabled;
-                    Widgets.CheckboxLabeled(row, label(def) + " [" + entry.DefName + "]", ref enabled);
-                    if (enabled != entry.Enabled)
+            List<ModGroupInfo> groups = BuildModGroups(entries,
+                x => x.Def.modContentPack?.Name ?? "Core", x => x.Setting.Enabled);
+            float selectorWidth = Mathf.Clamp(workingRect.width * 0.31f, 108f, 152f);
+            Rect selectorRect = new Rect(workingRect.x, workingRect.y, selectorWidth, workingRect.height);
+            Rect listRect = new Rect(selectorRect.xMax + 8f, workingRect.y,
+                Mathf.Max(0f, workingRect.width - selectorWidth - 8f), workingRect.height);
+            string selectedMod = DrawModSelector(selectorRect, category, groups);
+
+            var scopedEntries = selectedMod == AllModsKey
+                ? entries
+                : entries.Where(x => string.Equals(x.Def.modContentPack?.Name ?? "Core",
+                    selectedMod, StringComparison.Ordinal)).ToList();
+            int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
+
+            Action<bool> bulkAction = selectedMod == AllModsKey ? null : new Action<bool>(select =>
+            {
+                foreach (var item in scopedEntries)
+                {
+                    if (item.Setting.Enabled != select)
                     {
-                        entry.Enabled = enabled;
+                        item.Setting.Enabled = select;
                         settingsChanged = true;
                     }
-
-                    TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n모드: "
-                        + (def.modContentPack?.Name ?? "Core")
-                        + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
-                    y += rowHeight;
                 }
-                y += groupGap;
+            });
+
+            Rect scrollRect = DrawListToolbar(listRect, category,
+                selectedMod == AllModsKey ? "모든 모드" : selectedMod,
+                scopedEntries.Count, selectedCount, bulkAction);
+            var visibleEntries = scopedEntries
+                .Where(x => MatchesSelectionFilter(category, x.Setting.Enabled))
+                .ToList();
+
+            const float rowHeight = 28f;
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            Rect viewRect = new Rect(0f, 0f, contentWidth,
+                Mathf.Max(scrollRect.height, visibleEntries.Count * rowHeight));
+            Vector2 scroll = GetEntryScrollPosition(category);
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
+
+            for (int i = 0; i < visibleEntries.Count; i++)
+            {
+                var item = visibleEntries[i];
+                GeneToggleSetting entry = item.Setting;
+                TDef def = item.Def;
+                Rect row = new Rect(0f, i * rowHeight, viewRect.width, 25f);
+
+                bool enabled = entry.Enabled;
+                Widgets.CheckboxLabeled(row, label(def), ref enabled);
+                if (enabled != entry.Enabled)
+                {
+                    entry.Enabled = enabled;
+                    settingsChanged = true;
+                }
+
+                TooltipHandler.TipRegion(row, "DefName: " + entry.DefName + "\n모드: "
+                    + (def.modContentPack?.Name ?? "Core") + "\nPackageId: "
+                    + (def.modContentPack?.PackageId ?? "Ludeon.Core")
+                    + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
             }
             Widgets.EndScrollView();
+            entryScrollPositions[category] = scroll;
         }
 
         private static string FieldTypeName(string fieldName)

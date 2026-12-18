@@ -13,12 +13,14 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.
-- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, immune/prevented hediffs and abilities.
+- Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, Hediff immunity, HediffGiver prevention and abilities.
+- The '질병·부상 면역 부여' option grants immunity to selected conditions; it neither applies them nor removes existing conditions. '상태 발생 차단' prevents selected HediffGiver sources from applying conditions, but does not remove conditions already present.
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
 - Supports named XML presets for backing up, sharing and restoring the complete configuration.
-- Integrates the gene-effect editor into the main Mod Options page with expandable categories, global search, full-width single-column lists and colored provider-mod group headers.
+- Integrates the gene-effect editor into the main Mod Options page with expandable categories, global search, a source-mod selector, one-mod-at-a-time single-column lists, independent category scrolling and per-mod bulk selection.
+- Provides category filters for all/selected/unselected entries and bulk select/clear for the currently selected source mod and search results.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
 - The mood effect uses a requiredGenes ThoughtDef, so it is active only while LillyCustomGene is active on the pawn. Its option toggle removes the thought cleanly rather than leaving a zero-value entry.
 
