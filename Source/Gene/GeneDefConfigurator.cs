@@ -71,6 +71,26 @@ namespace Lilly.CustomGene.Gene
             ApplyToExistingPawns(true);
         }
 
+        /// <summary>
+        /// Reapplies the current GeneDef configuration and refreshes every loaded pawn
+        /// that has (or receives) LillyCustomGene. Returns -1 when no game is loaded.
+        /// </summary>
+        public static int ReapplyAndRefreshExistingPawns()
+        {
+            if (Current.ProgramState != ProgramState.Playing || Find.World == null
+                || !ModsConfig.BiotechActive)
+                return -1;
+
+            ApplyAll();
+
+            GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(GeneDefName);
+            if (gene == null)
+                return 0;
+
+            return PawnsFinder.AllMapsWorldAndTemporary_Alive.Count(pawn =>
+                pawn?.genes != null && pawn.genes.GenesListForReading.Any(x => x.def == gene));
+        }
+
         private static void CaptureGeneBaseline(GeneDef gene)
         {
             if (geneBaselineCaptured && cachedGene == gene)

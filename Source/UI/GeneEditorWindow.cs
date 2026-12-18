@@ -57,6 +57,21 @@ namespace Lilly.CustomGene.UI
             this.mod = mod;
         }
 
+        /// <summary>
+        /// Clears transient list browsing state after restoring default gene-effect settings.
+        /// </summary>
+        public void ResetViewState()
+        {
+            entryScrollPositions.Clear();
+            modScrollPositions.Clear();
+            selectedModByCategory.Clear();
+            selectionFilterByCategory.Clear();
+            numericBuffers.Clear();
+            searchText = "";
+            previousSearchText = "";
+            expandedCategory = 0;
+        }
+
         public float GetHeight()
         {
             return 82f + Categories.Length * (HeaderHeight + HeaderSpacing)

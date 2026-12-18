@@ -18,6 +18,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - The options page has independent pickers for target pawn races and target xenotypes.
 - The options page embeds `GeneEffectSettingsUI` directly; gene effects are no longer opened in a separate full-screen window.
+- The main options page has a '기존 폰에 즉시 반영' button. During a loaded game, it reapplies the current GeneDef configuration, applies selected race/xenotype targets to matching loaded pawns, refreshes existing gene carriers' gene and situational-thought caches, and reports the carrier count.
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
 - Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) use a split view: the left pane selects one source mod and the right pane shows only that mod's entries. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description.
@@ -121,3 +122,10 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The '스탯 초기화' button is in the gene-effect editor header. It resets StatDef offsets/factors, aptitudes, capacities, damage factors, GeneDef numeric/Boolean overrides, needs, Hediff immunity/prevention, abilities and mood configuration.
 - '종족 초기화' clears only `SelectedRaceDefNames`; '유전자형 초기화' clears only `SelectedXenotypeDefNames`.
 - Every reset asks for confirmation and saves/reapplies immediately. Existing `LillyCustomGene` instances on pawns are deliberately not removed. Resetting the settings does not delete preset files.
+
+
+## Manual immediate reapplication and UI reset state
+
+- '기존 폰에 즉시 반영' calls `GeneDefConfigurator.ReapplyAndRefreshExistingPawns()`. It requires an active loaded game with Biotech enabled, reapplies the live GeneDef configuration and refreshes gene/situational-thought caches through the existing `ApplyToExistingPawns(true)` flow.
+- The same application pass adds LillyCustomGene to currently loaded pawns matching selected race/xenotype targets if they do not have it yet. The button reports the resulting number of living gene carriers.
+- `GeneEffectSettingsUI.ResetViewState()` clears transient category scroll positions, mod selections, filters, search text and numeric edit buffers when effect settings are reset.

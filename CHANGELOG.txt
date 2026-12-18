@@ -1,3 +1,12 @@
+v1.2.59
+
+----------------------------------------
+
+1.2.59
+- Added a manual '기존 폰에 즉시 반영' action to reapply the current GeneDef configuration and refresh gene and situational-thought caches for existing LillyCustomGene carriers.
+- The action also applies the gene to currently loaded pawns matching selected race/xenotype targets and reports the number of carriers after reapplication.
+- Added the missing GeneEffectSettingsUI.ResetViewState method used by the gene-effect reset action, fixing CS1061.
+
 v1.2.58
 
 ----------------------------------------

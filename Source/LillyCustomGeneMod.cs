@@ -44,7 +44,7 @@ namespace Lilly.CustomGene
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
 
-            float topHeight = 48f + 34f + 38f + 30f + 12f;
+            float topHeight = 48f + 34f + 38f + 30f + 34f + 12f;
             float effectHeight = effectSettingsUI.GetHeight();
             float bottomHeight = 76f;
             float requiredHeight = topHeight + effectHeight + bottomHeight;
@@ -115,6 +115,25 @@ namespace Lilly.CustomGene
             Widgets.Label(new Rect(0f, y, viewRect.width, 25f),
                 "선택 종족: " + raceCount + "개  |  선택 유전자형: " + xenotypeCount + "개");
             y += 30f;
+
+            if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 28f), "기존 폰에 즉시 반영"))
+            {
+                int refreshedCount = GeneDefConfigurator.ReapplyAndRefreshExistingPawns();
+                if (refreshedCount < 0)
+                {
+                    Messages.Message("게임을 불러온 상태에서 사용할 수 있습니다.",
+                        MessageTypeDefOf.RejectInput, false);
+                }
+                else
+                {
+                    Messages.Message("LillyCustomGene 보유 폰 " + refreshedCount
+                        + "명에게 현재 설정을 다시 적용했습니다.",
+                        MessageTypeDefOf.TaskCompletion, false);
+                }
+            }
+            TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 28f),
+                "현재 GeneDef 설정을 다시 적용하고, 기존 유전자 보유 폰의 유전자 캐시와 기분 생각을 즉시 갱신합니다. 선택 대상 중 유전자가 없는 폰에도 추가합니다.");
+            y += 34f;
 
             bool effectsChanged = effectSettingsUI.Draw(
                 new Rect(0f, y, viewRect.width, effectHeight));
