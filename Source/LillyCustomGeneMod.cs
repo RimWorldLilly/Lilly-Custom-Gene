@@ -44,10 +44,9 @@ namespace Lilly.CustomGene
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
 
-            float topHeight = 48f + 34f + 38f + 30f + 34f + 12f;
-            float effectHeight = effectSettingsUI.GetHeight();
+            float topHeight = 48f + 34f + 38f + 30f + 34f + 38f + 12f;
             float bottomHeight = 76f;
-            float requiredHeight = topHeight + effectHeight + bottomHeight;
+            float requiredHeight = topHeight + bottomHeight;
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
                 Mathf.Max(area.height, requiredHeight));
             Widgets.BeginScrollView(area, ref scrollPosition, viewRect);
@@ -135,9 +134,11 @@ namespace Lilly.CustomGene
                 "현재 GeneDef 설정을 다시 적용하고, 기존 유전자 보유 폰의 유전자 캐시와 기분 생각을 즉시 갱신합니다. 선택 대상 중 유전자가 없는 폰에도 추가합니다.");
             y += 34f;
 
-            bool effectsChanged = effectSettingsUI.Draw(
-                new Rect(0f, y, viewRect.width, effectHeight));
-            y += effectHeight + 8f;
+            if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 32f), "유전자 효과 설정 열기"))
+                Find.WindowStack.Add(new GeneEffectSettingsWindow(this, effectSettingsUI));
+            TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 32f),
+                "스탯, 능력치, 욕구, 질병·부상 면역, 상태 발생 차단, 능력 및 기본 기분 효과를 별도 창에서 편집합니다.");
+            y += 38f;
 
             Widgets.Label(new Rect(0f, y, viewRect.width, 38f),
                 "선택 종족은 새 폰 생성 시 유전자를 Xenogene으로 추가하고, 선택한 유전자형은 해당 XenotypeDef에 추가합니다. 설정 변경은 자동 저장 및 적용됩니다.");
@@ -146,9 +147,6 @@ namespace Lilly.CustomGene
                 "효과 항목은 현재 로드된 모드의 Def를 기준으로 검색됩니다. 모드 목록을 변경했다면 게임을 재시작하세요.");
 
             Widgets.EndScrollView();
-
-            if (effectsChanged)
-                SaveAndApply();
         }
 
         private void OpenPresetMenu()

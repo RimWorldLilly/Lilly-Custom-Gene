@@ -17,11 +17,11 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Implemented behavior
 
 - The options page has independent pickers for target pawn races and target xenotypes.
-- The options page embeds `GeneEffectSettingsUI` directly; gene effects are no longer opened in a separate full-screen window.
+- The Mod Options page has a '유전자 효과 설정 열기' launcher. All effect categories are hosted by the dedicated scrollable `GeneEffectSettingsWindow`; the main options page contains presets, targets and immediate reapply controls only.
 - The main options page has a '기존 폰에 즉시 반영' button. During a loaded game, it reapplies the current GeneDef configuration, applies selected race/xenotype targets to matching loaded pawns, refreshes existing gene carriers' gene and situational-thought caches, and reports the carrier count.
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
-- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) use a split view: the left pane selects one source mod and the right pane shows only that mod's entries. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description.
+- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) use a split view: the left pane selects one source mod and the right pane shows only that mod's entries. The dedicated effect window doubles the pane width limits to 216-304 pixels. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description.
 - Every category has its own entry scroll position, source-mod selection and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
 - When one source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. They do not override the selected/unselected display filter. The All Mods view intentionally hides bulk actions to avoid accidentally changing every provider at once.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
@@ -129,3 +129,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - '기존 폰에 즉시 반영' calls `GeneDefConfigurator.ReapplyAndRefreshExistingPawns()`. It requires an active loaded game with Biotech enabled, reapplies the live GeneDef configuration and refreshes gene/situational-thought caches through the existing `ApplyToExistingPawns(true)` flow.
 - The same application pass adds LillyCustomGene to currently loaded pawns matching selected race/xenotype targets if they do not have it yet. The button reports the resulting number of living gene carriers.
 - `GeneEffectSettingsUI.ResetViewState()` clears transient category scroll positions, mod selections, filters, search text and numeric edit buffers when effect settings are reset.
+
+
+## Dedicated gene-effect window and row layout
+
+- The Mod Options page launches `GeneEffectSettingsWindow` with the existing `GeneEffectSettingsUI` instance. Do not draw effect categories inline in the Mod Options page.
+- The dedicated window owns the outer scroll view sized from `GeneEffectSettingsUI.GetHeight()`; it saves/applies edits after closing the outer scroll view.
+- Reusing the editor instance preserves search, expanded category, per-category filters, source-mod choice and scroll positions when the window is reopened.
+- Both numeric/value lists and toggle lists use `Mathf.Clamp(width * 0.31f, 216f, 304f)` for the left source-mod pane (double the former width limits).
+- Effect-row selection checkboxes must be drawn explicitly at the left edge using `Widgets.Checkbox`; text labels begin to their right. Avoid `Widgets.CheckboxLabeled` for these rows because its checkbox is positioned at the far right edge of the supplied Rect.

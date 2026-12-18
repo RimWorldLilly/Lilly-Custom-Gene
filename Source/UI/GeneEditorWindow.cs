@@ -11,8 +11,7 @@ using Verse;
 namespace Lilly.CustomGene.UI
 {
     /// <summary>
-    /// Draws the gene effect editor inline inside the mod settings page.
-    /// It is deliberately not a Window: category content is part of the main options scroll area.
+    /// Draws the gene-effect settings inside a dedicated window.
     /// </summary>
     public sealed class GeneEffectSettingsUI
     {
@@ -293,7 +292,7 @@ namespace Lilly.CustomGene.UI
 
             List<ModGroupInfo> groups = BuildModGroups(entries,
                 x => x.Def.modContentPack?.Name ?? "Core", x => x.Setting.Enabled);
-            float selectorWidth = Mathf.Clamp(rect.width * 0.31f, 108f, 152f);
+            float selectorWidth = Mathf.Clamp(rect.width * 0.31f, 216f, 304f);
             Rect selectorRect = new Rect(rect.x, rect.y, selectorWidth, rect.height);
             Rect listRect = new Rect(selectorRect.xMax + 8f, rect.y,
                 Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
@@ -592,9 +591,9 @@ namespace Lilly.CustomGene.UI
                 Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
 
                 bool enabled = entry.Enabled;
-                Widgets.CheckboxLabeled(new Rect(row.x, row.y,
-                    Mathf.Max(24f, row.width - valueWidth - 8f), row.height),
-                    entry.Key, ref enabled);
+                Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
+                Widgets.Label(new Rect(row.x + 30f, row.y, Mathf.Max(0f, row.width - valueWidth - 38f),
+                    row.height), entry.Key);
                 if (enabled != entry.Enabled)
                 {
                     entry.Enabled = enabled;
@@ -657,9 +656,9 @@ namespace Lilly.CustomGene.UI
                 Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
 
                 bool use = entry.UseOverride;
-                Widgets.CheckboxLabeled(new Rect(row.x, row.y,
-                    Mathf.Max(24f, row.width - valueWidth - 8f), row.height),
-                    entry.FieldName, ref use);
+                Widgets.Checkbox(row.x, row.y + 1f, ref use, 24f);
+                Widgets.Label(new Rect(row.x + 30f, row.y,
+                    Mathf.Max(0f, row.width - valueWidth - 38f), row.height), entry.FieldName);
                 if (use != entry.UseOverride)
                 {
                     entry.UseOverride = use;
@@ -668,7 +667,9 @@ namespace Lilly.CustomGene.UI
 
                 bool value = entry.Value;
                 Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, row.height);
-                Widgets.CheckboxLabeled(valueRect, value ? "True" : "False", ref value);
+                Widgets.Checkbox(valueRect.x, valueRect.y + 1f, ref value, 24f);
+                Widgets.Label(new Rect(valueRect.x + 28f, valueRect.y,
+                    Mathf.Max(0f, valueRect.width - 28f), valueRect.height), value ? "True" : "False");
                 if (value != entry.Value)
                 {
                     entry.Value = value;
@@ -702,7 +703,7 @@ namespace Lilly.CustomGene.UI
 
             List<ModGroupInfo> groups = BuildModGroups(entries,
                 x => x.Def.modContentPack?.Name ?? "Core", x => x.Setting.Enabled);
-            float selectorWidth = Mathf.Clamp(workingRect.width * 0.31f, 108f, 152f);
+            float selectorWidth = Mathf.Clamp(workingRect.width * 0.31f, 216f, 304f);
             Rect selectorRect = new Rect(workingRect.x, workingRect.y, selectorWidth, workingRect.height);
             Rect listRect = new Rect(selectorRect.xMax + 8f, workingRect.y,
                 Mathf.Max(0f, workingRect.width - selectorWidth - 8f), workingRect.height);
@@ -748,7 +749,9 @@ namespace Lilly.CustomGene.UI
                 Rect row = new Rect(0f, i * rowHeight, viewRect.width, 25f);
 
                 bool enabled = entry.Enabled;
-                Widgets.CheckboxLabeled(row, label(def), ref enabled);
+                Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
+                Widgets.Label(new Rect(row.x + 30f, row.y,
+                    Mathf.Max(0f, row.width - 30f), row.height), label(def));
                 if (enabled != entry.Enabled)
                 {
                     entry.Enabled = enabled;
@@ -785,6 +788,46 @@ namespace Lilly.CustomGene.UI
         {
             return !string.IsNullOrEmpty(source)
                 && source.IndexOf(value, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+    }
+
+    /// <summary>
+    /// Dedicated scrollable window for editing all gene effects.
+    /// The same editor instance is reused so its search and category browsing state persists.
+    /// </summary>
+    public sealed class GeneEffectSettingsWindow : Window
+    {
+        private readonly LillyCustomGeneMod mod;
+        private readonly GeneEffectSettingsUI editor;
+        private Vector2 scrollPosition;
+
+        public GeneEffectSettingsWindow(LillyCustomGeneMod mod, GeneEffectSettingsUI editor)
+        {
+            this.mod = mod;
+            this.editor = editor;
+            doCloseX = true;
+            doCloseButton = false;
+            draggable = true;
+            absorbInputAroundWindow = true;
+        }
+
+        public override Vector2 InitialSize =>
+            new Vector2(Mathf.Min(1280f, global::Verse.UI.screenWidth - 80f),
+                Mathf.Min(900f, global::Verse.UI.screenHeight - 80f));
+
+        public override void DoWindowContents(Rect inRect)
+        {
+            Widgets.DrawMenuSection(inRect);
+            Rect area = inRect.ContractedBy(8f);
+            float contentHeight = editor.GetHeight();
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
+                Mathf.Max(area.height, contentHeight));
+            Widgets.BeginScrollView(area, ref scrollPosition, viewRect);
+            bool changed = editor.Draw(new Rect(0f, 0f, viewRect.width, contentHeight));
+            Widgets.EndScrollView();
+
+            if (changed)
+                mod.SaveAndApply();
         }
     }
 }

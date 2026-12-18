@@ -1,3 +1,13 @@
+v1.2.60
+
+----------------------------------------
+
+1.2.60
+- Moved the full gene-effect editor from the main Mod Options page into its own scrollable window launched by '유전자 효과 설정 열기'.
+- Doubled the source-mod selector width limits from 108-152 to 216-304 pixels in numeric and toggle lists.
+- Repositioned each effect row checkbox before its label so long names no longer push the checkbox to the far right.
+- Kept the editor instance shared so search, category, filter and scroll state persist when reopening the window.
+
 v1.2.59
 
 ----------------------------------------
