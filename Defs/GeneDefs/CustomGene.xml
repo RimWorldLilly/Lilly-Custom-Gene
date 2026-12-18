@@ -4,7 +4,7 @@
     <defName>LillyCustomGene</defName>
     <label>Lilly Custom Gene</label>
     <description>Effects are configured in the Lilly Custom Gene mod options.</description>
-    <iconPath>UI/Icons/Genes/Skills/Shooting/Remarkable</iconPath>
+    <iconPath>UI/Icons/Genes/Gene_Deathless</iconPath>
     <displayOrderInCategory>99</displayOrderInCategory>
     <selectionWeight>0</selectionWeight>
     <canGenerateInGeneSet>false</canGenerateInGeneSet>

@@ -183,3 +183,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `DrawBuiltInModColumn` displays the sole 'Lilly Custom Gene' provider for GeneDef numeric fields, GeneDef Boolean fields and the mood effect, preserving the same three-pane arrangement when no external Def provider exists.
 - `GetHeight()` reserves one fixed work area using `ExpandedHeight`; do not add the old `Categories.Length * HeaderHeight` accordion height calculation back.
 - Search continues to select the first category with matches. Each category preserves its own mod selection, filter and entry scroll position; the left category pane has its own scroll state.
+
+
+## Custom gene icon
+
+- `Defs/GeneDefs/CustomGene.xml` uses the vanilla Biotech Deathless gene icon through `<iconPath>UI/Icons/Genes/Gene_Deathless</iconPath>`.
+- Keep the icon path pointed at the vanilla Deathless gene texture; do not copy the copyrighted game texture into this repository.

@@ -1,3 +1,11 @@
+v1.2.66
+
+----------------------------------------
+
+1.2.66
+- Replaced the custom gene's shooting-skill icon with RimWorld Biotech's vanilla Deathless gene icon.
+- Reused the game's built-in texture; no duplicate icon asset was added to the mod.
+
 v1.2.65
 
 ----------------------------------------
