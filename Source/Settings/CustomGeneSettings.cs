@@ -94,6 +94,33 @@ namespace Lilly.CustomGene.Settings
                 .ToList() ?? new List<GeneToggleSetting>();
         }
 
+        /// <summary>
+        /// Restores gene-effect options only. Target race and xenotype selections are preserved.
+        /// </summary>
+        public void ResetEffectSettingsToDefaults()
+        {
+            EnsureDefaults();
+
+            StatOffsets.Clear();
+            StatFactors.Clear();
+            Aptitudes.Clear();
+            CapacityOffsets.Clear();
+            DamageFactors.Clear();
+            NumericGeneFields.Clear();
+            BooleanGeneFields.Clear();
+            EnabledNeeds.Clear();
+            DisabledNeeds.Clear();
+            ImmuneHediffs.Clear();
+            PreventHediffs.Clear();
+            Abilities.Clear();
+
+            MoodEffectEnabled = true;
+            MoodEffectValue = 1000f;
+
+            definitionsDiscovered = false;
+            EnsureDefaults();
+        }
+
         public void EnsureDefaults()
         {
             SelectedRaceDefNames ??= new List<string>();

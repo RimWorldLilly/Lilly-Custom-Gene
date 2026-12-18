@@ -69,7 +69,9 @@ namespace Lilly.CustomGene.UI
             mod.Settings.EnsureDefaults();
             settingsChanged = false;
 
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 24f), "커스텀 유전자 효과");
+            Widgets.Label(new Rect(rect.x, rect.y, Mathf.Max(80f, rect.width - 112f), 24f), "커스텀 유전자 효과");
+            if (Widgets.ButtonText(new Rect(rect.xMax - 106f, rect.y, 106f, 24f), "스탯 초기화"))
+                mod.ConfirmEffectSettingsReset();
             float y = rect.y + 26f;
 
             Rect searchRect = new Rect(rect.x, y, Mathf.Max(80f, rect.width - 60f), 26f);

@@ -89,12 +89,23 @@ namespace Lilly.CustomGene
                 "프리셋 파일 이름입니다. 같은 이름으로 저장하면 기존 프리셋을 덮어씁니다.");
             y += 34f;
 
-            float gap = 8f;
-            float buttonWidth = (viewRect.width - gap) / 2f;
-            if (Widgets.ButtonText(new Rect(0f, y, buttonWidth, 32f), "대상 종족 선택"))
+            const float targetColumnGap = 8f;
+            const float targetResetWidth = 104f;
+            const float targetButtonGap = 4f;
+            float targetColumnWidth = (viewRect.width - targetColumnGap) / 2f;
+            float pickerButtonWidth = Mathf.Max(80f, targetColumnWidth - targetResetWidth - targetButtonGap);
+            float secondColumnX = targetColumnWidth + targetColumnGap;
+
+            if (Widgets.ButtonText(new Rect(0f, y, pickerButtonWidth, 32f), "대상 종족 선택"))
                 Find.WindowStack.Add(new TargetDefPickerWindow(this, false));
-            if (Widgets.ButtonText(new Rect(buttonWidth + gap, y, buttonWidth, 32f), "대상 유전자형 선택"))
+            if (Widgets.ButtonText(new Rect(pickerButtonWidth + targetButtonGap, y, targetResetWidth, 32f), "종족 초기화"))
+                ConfirmRaceTargetReset();
+
+            if (Widgets.ButtonText(new Rect(secondColumnX, y, pickerButtonWidth, 32f), "대상 유전자형 선택"))
                 Find.WindowStack.Add(new TargetDefPickerWindow(this, true));
+            if (Widgets.ButtonText(new Rect(secondColumnX + pickerButtonWidth + targetButtonGap,
+                y, targetResetWidth, 32f), "유전자형 초기화"))
+                ConfirmXenotypeTargetReset();
             y += 38f;
 
             int raceCount = Settings.SelectedRaceDefNames.Count(name =>
@@ -153,6 +164,60 @@ namespace Lilly.CustomGene
                 })).ToList();
 
             Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        public void ConfirmEffectSettingsReset()
+        {
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                "모든 유전자 효과 설정을 기본값으로 초기화합니다.\n"
+                + "스탯, 능력치, 욕구, 질병·부상 면역, 상태 발생 차단, 능력 및 기분 효과가 초기화됩니다.\n"
+                + "대상 종족과 유전자형 선택은 유지됩니다. 이미 폰에게 추가된 LillyCustomGene은 제거하지 않습니다.\n\n"
+                + "계속하시겠습니까?",
+                ResetEffectSettings,
+                true));
+        }
+
+        private void ResetEffectSettings()
+        {
+            Settings.ResetEffectSettingsToDefaults();
+            effectSettingsUI.ResetViewState();
+            SaveAndApply();
+            Messages.Message("유전자 효과 설정을 기본값으로 초기화했습니다.",
+                MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        private void ConfirmRaceTargetReset()
+        {
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                "대상 종족 선택만 초기화합니다. 유전자 효과와 대상 유전자형은 유지됩니다.\n"
+                + "이미 폰에게 추가된 LillyCustomGene은 제거하지 않습니다.\n\n계속하시겠습니까?",
+                ResetRaceTargets,
+                true));
+        }
+
+        private void ResetRaceTargets()
+        {
+            Settings.SelectedRaceDefNames.Clear();
+            SaveAndApply();
+            Messages.Message("대상 종족 선택을 초기화했습니다.",
+                MessageTypeDefOf.TaskCompletion, false);
+        }
+
+        private void ConfirmXenotypeTargetReset()
+        {
+            Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+                "대상 유전자형 선택만 초기화합니다. 유전자 효과와 대상 종족은 유지됩니다.\n"
+                + "이미 폰에게 추가된 LillyCustomGene은 제거하지 않습니다.\n\n계속하시겠습니까?",
+                ResetXenotypeTargets,
+                true));
+        }
+
+        private void ResetXenotypeTargets()
+        {
+            Settings.SelectedXenotypeDefNames.Clear();
+            SaveAndApply();
+            Messages.Message("대상 유전자형 선택을 초기화했습니다.",
+                MessageTypeDefOf.TaskCompletion, false);
         }
 
         public void SaveAndApply()

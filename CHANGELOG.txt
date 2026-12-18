@@ -1,3 +1,11 @@
+v1.2.58
+
+----------------------------------------
+
+1.2.58
+- Added independent confirmation-protected reset buttons for gene effects, target races and target xenotypes.
+- Each reset changes only its own settings group, saves and reapplies, and leaves custom genes already present on pawns untouched.
+
 v1.2.57
 
 ----------------------------------------

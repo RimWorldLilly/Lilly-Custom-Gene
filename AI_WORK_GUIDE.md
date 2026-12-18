@@ -18,6 +18,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - The options page has independent pickers for target pawn races and target xenotypes.
 - The options page embeds `GeneEffectSettingsUI` directly; gene effects are no longer opened in a separate full-screen window.
+- Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
 - Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) use a split view: the left pane selects one source mod and the right pane shows only that mod's entries. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description.
 - Every category has its own entry scroll position, source-mod selection and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
@@ -112,3 +113,11 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - The gene-effect category panel height is controlled by `GeneEffectSettingsUI.ExpandedHeight` in `Source/UI/GeneEditorWindow.cs`.
 - Current height: 504 pixels. `GetHeight()` references this constant, so keep the expanded page-height calculation synchronized by using the constant rather than duplicating a numeric value.
+
+
+## Independent reset controls
+
+- `CustomGeneSettings.ResetEffectSettingsToDefaults()` resets every effect list and mood setting while preserving both target-selection lists. It then rediscovers loaded Defs so the lists remain populated with defaults.
+- The '스탯 초기화' button is in the gene-effect editor header. It resets StatDef offsets/factors, aptitudes, capacities, damage factors, GeneDef numeric/Boolean overrides, needs, Hediff immunity/prevention, abilities and mood configuration.
+- '종족 초기화' clears only `SelectedRaceDefNames`; '유전자형 초기화' clears only `SelectedXenotypeDefNames`.
+- Every reset asks for confirmation and saves/reapplies immediately. Existing `LillyCustomGene` instances on pawns are deliberately not removed. Resetting the settings does not delete preset files.
