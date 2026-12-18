@@ -1,3 +1,12 @@
+v1.2.64
+
+----------------------------------------
+
+1.2.64
+- Reordered numeric effect rows so the value input appears between the selection checkbox and the item name.
+- Applied the same checkbox → value input → name layout to Def-backed numeric lists and GeneDef numeric fields.
+- Kept the item name clickable to toggle selection and preserved the existing right-aligned meaning and edit behavior.
+
 v1.2.63
 
 ----------------------------------------

@@ -350,8 +350,11 @@ namespace Lilly.CustomGene.UI
 
                 bool enabled = entry.Enabled;
                 Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
-                Rect labelRect = new Rect(row.x + 30f, row.y,
-                    Mathf.Max(0f, row.width - valueWidth - 38f), row.height);
+
+                // Keep the numeric editor between the checkbox and the long display label.
+                Rect valueRect = new Rect(row.x + 30f, row.y, valueWidth, 24f);
+                Rect labelRect = new Rect(valueRect.xMax + 8f, row.y,
+                    Mathf.Max(0f, row.xMax - valueRect.xMax - 8f), row.height);
                 Widgets.Label(labelRect, label(def));
                 if (Widgets.ButtonInvisible(labelRect))
                     enabled = !enabled;
@@ -361,7 +364,6 @@ namespace Lilly.CustomGene.UI
                     settingsChanged = true;
                 }
 
-                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
                 string bufferKey = category + ":" + entry.Key;
                 if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                     buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
@@ -605,15 +607,20 @@ namespace Lilly.CustomGene.UI
 
                 bool enabled = entry.Enabled;
                 Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
-                Widgets.Label(new Rect(row.x + 30f, row.y, Mathf.Max(0f, row.width - valueWidth - 38f),
-                    row.height), entry.Key);
+
+                // Keep the numeric editor between the checkbox and the field name.
+                Rect valueRect = new Rect(row.x + 30f, row.y, valueWidth, 24f);
+                Rect labelRect = new Rect(valueRect.xMax + 8f, row.y,
+                    Mathf.Max(0f, row.xMax - valueRect.xMax - 8f), row.height);
+                Widgets.Label(labelRect, entry.Key);
+                if (Widgets.ButtonInvisible(labelRect))
+                    enabled = !enabled;
                 if (enabled != entry.Enabled)
                 {
                     entry.Enabled = enabled;
                     settingsChanged = true;
                 }
 
-                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, 24f);
                 string bufferKey = "gene:" + entry.Key;
                 if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                     buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);

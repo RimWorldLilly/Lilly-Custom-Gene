@@ -162,3 +162,11 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `HediffSet_ProtectedBodyPartPatch` postfixes `HediffSet.GetPartHealth`. For an active LillyCustomGene carrier and a selected BodyPartDef, a zero health result is clamped to 1 so `HediffSet.AddDirect` does not add a new `Hediff_MissingPart` from injury damage.
 - The patch checks `PartIsMissing` first; it does not make an already missing part appear present. Surgical and direct missing-part additions are not blocked. Damage and injuries still apply and can still impair/kill the pawn by other means.
 - The setting is disabled by default for all BodyPartDefs; users explicitly choose which parts to protect.
+
+
+## Numeric input row order
+
+- In Def-backed numeric effect lists and GeneDef numeric field lists, the row order is checkbox → numeric input → item name from left to right.
+- Place the value TextField immediately after the left checkbox, then start the item label after the value input plus an 8-pixel gap.
+- Keep the label clickable using `Widgets.ButtonInvisible(labelRect)` to toggle the same selection checkbox.
+- Do not move numeric inputs to the far right of long item names.
