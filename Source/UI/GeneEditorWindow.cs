@@ -304,7 +304,7 @@ namespace Lilly.CustomGene.UI
                     selectedMod, StringComparison.Ordinal)).ToList();
             int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
 
-            Action<bool> bulkAction = selectedMod == AllModsKey ? null : new Action<bool>(select =>
+            Action<bool> bulkAction = new Action<bool>(select =>
             {
                 foreach (var item in scopedEntries)
                 {
@@ -718,7 +718,7 @@ namespace Lilly.CustomGene.UI
                     selectedMod, StringComparison.Ordinal)).ToList();
             int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
 
-            Action<bool> bulkAction = selectedMod == AllModsKey ? null : new Action<bool>(select =>
+            Action<bool> bulkAction = new Action<bool>(select =>
             {
                 foreach (var item in scopedEntries)
                 {

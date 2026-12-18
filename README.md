@@ -22,7 +22,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Provides a manual '기존 폰에 즉시 반영' button to reapply GeneDef settings and refresh existing LillyCustomGene carriers and their caches during a loaded game.
 - Provides independent reset buttons for gene effects, target races and target xenotypes. Each reset affects only its own settings group and requires confirmation.
 - Opens the gene-effect editor in a dedicated scrollable window from Mod Options, with expandable categories, global search, a widened source-mod selector, one-mod-at-a-time single-column lists, independent category scrolling and per-mod bulk selection.
-- Provides category filters for all/selected/unselected entries and bulk select/clear for the currently selected source mod and search results.
+- Provides category filters for all/selected/unselected entries and bulk select/clear for the currently selected source mod or all mods together, limited to current search results.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
 - The mood effect uses a requiredGenes ThoughtDef, so it is active only while LillyCustomGene is active on the pawn. Its option toggle removes the thought cleanly rather than leaving a zero-value entry.
 

@@ -1,3 +1,12 @@
+v1.2.62
+
+----------------------------------------
+
+1.2.62
+- Enabled '검색 항목 선택' and '검색 항목 해제' in the '모든 모드' source view for both numeric Def lists and toggle lists.
+- In '모든 모드', bulk actions now apply to all current global-search matches across every source mod; single-mod scope remains unchanged.
+- The Selected/Unselected filter remains display-only and does not narrow the bulk-action target set.
+
 v1.2.61
 
 ----------------------------------------
