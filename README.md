@@ -17,6 +17,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
+- Supports named XML presets for backing up, sharing and restoring the complete configuration.
 - Integrates the gene-effect editor into the main Mod Options page with expandable categories, global search, full-width single-column lists and colored provider-mod group headers.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
 - The mood effect uses a requiredGenes ThoughtDef, so it is active only while LillyCustomGene is active on the pawn. Its option toggle removes the thought cleanly rather than leaving a zero-value entry.
@@ -38,5 +39,7 @@ Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and
 - Unselecting a target prevents future automatic application. It does not remove genes already added to existing pawns.
 - The custom gene is not randomly selected by the game (selectionWeight=0, canGenerateInGeneSet=false).
 - Definition options are discovered after core Defs load. Restart after changing the active mod list to refresh available options. Existing pawns are checked every 250 game ticks.
+
+User presets are stored in `Config/Lilly Custom Gene/Presets` and include target selections, all gene-effect options and the mood-effect settings. Saving an existing name overwrites that preset.
 
 See AI_WORK_GUIDE.md for implementation details and handoff notes.

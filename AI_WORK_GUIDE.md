@@ -21,6 +21,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
 - Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) are grouped by their providing mod. Group headings use the same dark-teal background, cyan accent stripe and light text as the target picker; the heading itself is not selectable.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
+- The main options page has a preset-name field with Save and Load controls. Load opens a FloatMenu listing user presets; selecting one replaces the complete settings snapshot, then saves and reapplies it.
+- Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, all numeric/toggle/Boolean effect settings and mood-effect settings.
+- `GeneSettingsPresetManager` uses RimWorld Scribe for serialization, validates preset version and sanitizes names to prevent path traversal. A preset load rediscovers currently loaded Defs so new entries are appended with defaults while unavailable Defs remain harmlessly stored.
 - The final accordion category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
 - The mood ThoughtDef uses `requiredGenes=LillyCustomGene`, `validWhileDespawned=true` and Baby/Child/Adult developmental stages. Its custom ThoughtWorker returns inactive when the setting is off or the configured value is zero.
 - Applying mood settings clears GeneDef's cached description and invalidates each gene carrier's situational-thought cache, so the gene tooltip and Needs mood thoughts update during play.
@@ -40,7 +43,8 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | File | Purpose |
 |---|---|
 | Source/LillyCustomGeneMod.cs | Mod entry, options page and settings launch buttons |
-| Source/Settings/CustomGeneSettings.cs | ModSettings persistence and dynamic Def/field discovery |
+| Source/Settings/CustomGeneSettings.cs | ModSettings persistence, snapshot copying and dynamic Def/field discovery |
+| Source/Settings/GeneSettingsPresetManager.cs | Versioned Scribe XML preset save/load and preset name validation |
 | Source/Settings/GeneValueSetting.cs | Serializable numeric, toggle and Boolean field settings |
 | Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, XenotypeDef integration, mood ThoughtDef configuration and pawn application |
 | Source/Gene/ThoughtWorker_CustomGeneMood.cs | Enables/disables the custom gene's permanent mood thought from Mod Settings |
@@ -65,6 +69,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Reflected numeric fields are public float and int instance fields; reflected Boolean fields have a separate use-override switch and value switch.
 - The mood ThoughtDef is defined in Defs/ThoughtDefs/CustomGeneThoughts.xml and is gated by Biotech. Keep its defName synchronized with GeneDefConfigurator.MoodThoughtDefName and its requiredGenes entry synchronized with the custom GeneDef.
 - The mood option writes the configured value directly to ThoughtStage.baseMoodEffect (not MoodMultiplier), so GeneDef.DescriptionFull can display the actual value. Disabled/zero values set the stage to 0 and the custom ThoughtWorker returns Inactive to avoid a visible "+0" thought.
+- Preset snapshots are deep-copied; do not share mutable list entries between live settings and the serialized snapshot.
 - Dynamic Def lists initialize once per process after core Defs become available. The discovery-complete flag is intentionally not saved, so each game launch discovers new Defs contributed by the active mod list.
 - Gene tracker recalculation is requested through the game's internal Notify_GenesChanged method after settings changes. The periodic pawn scan only checks for missing genes and does not repeatedly force cache recalculation. Some appearance, age activation and other external caches may still need pawn regeneration or a game reload to fully refresh.
 

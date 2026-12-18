@@ -1,3 +1,12 @@
+v1.2.54
+
+----------------------------------------
+
+1.2.54
+- Added complete configuration presets with a name field, save button and selectable load menu.
+- Presets include target races/xenotypes, all effect toggles and values, Boolean overrides and mood-effect settings.
+- Added versioned Scribe XML storage under the user's Config folder and safe preset filename validation.
+
 v1.2.53
 
 ----------------------------------------

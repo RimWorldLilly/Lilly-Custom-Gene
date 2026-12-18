@@ -15,6 +15,7 @@ namespace Lilly.CustomGene
         private static bool harmonyPatched;
         private Vector2 scrollPosition;
         private readonly GeneEffectSettingsUI effectSettingsUI;
+        private string presetName = "";
 
         public static LillyCustomGeneMod Instance { get; private set; }
         public CustomGeneSettings Settings { get; }
@@ -42,7 +43,7 @@ namespace Lilly.CustomGene
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
 
-            float topHeight = 48f + 38f + 30f + 12f;
+            float topHeight = 48f + 34f + 38f + 30f + 12f;
             float effectHeight = effectSettingsUI.GetHeight();
             float bottomHeight = 76f;
             float requiredHeight = topHeight + effectHeight + bottomHeight;
@@ -54,6 +55,38 @@ namespace Lilly.CustomGene
             Widgets.Label(new Rect(0f, y, viewRect.width, 42f),
                 "커스텀 유전자를 종족(ThingDef) 또는 유전자형(XenotypeDef)에 자동으로 추가하고 효과를 편집합니다.");
             y += 48f;
+
+            const float presetLabelWidth = 56f;
+            const float presetSaveWidth = 78f;
+            const float presetLoadWidth = 92f;
+            const float presetGap = 6f;
+            float presetInputWidth = Mathf.Max(80f,
+                viewRect.width - presetLabelWidth - presetSaveWidth - presetLoadWidth - presetGap * 2f);
+            Widgets.Label(new Rect(0f, y + 3f, presetLabelWidth, 26f), "프리셋");
+            presetName = Widgets.TextField(
+                new Rect(presetLabelWidth, y, presetInputWidth, 28f), presetName);
+            if (Widgets.ButtonText(new Rect(presetLabelWidth + presetInputWidth + presetGap,
+                y, presetSaveWidth, 28f), "저장"))
+            {
+                if (GeneSettingsPresetManager.TrySave(Settings, presetName,
+                    out string savedName, out string saveError))
+                {
+                    presetName = savedName;
+                    Messages.Message("프리셋을 저장했습니다: " + savedName,
+                        MessageTypeDefOf.TaskCompletion, false);
+                }
+                else
+                {
+                    Messages.Message(saveError, MessageTypeDefOf.RejectInput, false);
+                }
+            }
+
+            float loadX = presetLabelWidth + presetInputWidth + presetGap + presetSaveWidth + presetGap;
+            if (Widgets.ButtonText(new Rect(loadX, y, presetLoadWidth, 28f), "불러오기"))
+                OpenPresetMenu();
+            TooltipHandler.TipRegion(new Rect(presetLabelWidth, y, presetInputWidth, 28f),
+                "프리셋 파일 이름입니다. 같은 이름으로 저장하면 기존 프리셋을 덮어씁니다.");
+            y += 34f;
 
             float gap = 8f;
             float buttonWidth = (viewRect.width - gap) / 2f;
@@ -85,6 +118,40 @@ namespace Lilly.CustomGene
 
             if (effectsChanged)
                 SaveAndApply();
+        }
+
+        private void OpenPresetMenu()
+        {
+            List<string> names = GeneSettingsPresetManager.GetPresetNames(out string error);
+            if (!string.IsNullOrEmpty(error))
+            {
+                Messages.Message(error, MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            if (names.Count == 0)
+            {
+                Messages.Message("저장된 프리셋이 없습니다.",
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+
+            List<FloatMenuOption> options = names.Select(name =>
+                new FloatMenuOption(name, () =>
+                {
+                    if (GeneSettingsPresetManager.TryLoad(name, Settings, out string loadError))
+                    {
+                        presetName = name;
+                        SaveAndApply();
+                        Messages.Message("프리셋을 불러왔습니다: " + name,
+                            MessageTypeDefOf.TaskCompletion, false);
+                    }
+                    else
+                    {
+                        Messages.Message(loadError, MessageTypeDefOf.RejectInput, false);
+                    }
+                })).ToList();
+
+            Find.WindowStack.Add(new FloatMenu(options));
         }
 
         public void SaveAndApply()

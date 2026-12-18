@@ -48,6 +48,52 @@ namespace Lilly.CustomGene.Settings
             Scribe_Values.Look(ref MoodEffectValue, "moodEffectValue", 1000f);
         }
 
+        public void CopyFrom(CustomGeneSettings source)
+        {
+            if (source == null)
+                throw new ArgumentNullException(nameof(source));
+
+            SelectedRaceDefNames = source.SelectedRaceDefNames?.Where(x => x != null).ToList()
+                ?? new List<string>();
+            SelectedXenotypeDefNames = source.SelectedXenotypeDefNames?.Where(x => x != null).ToList()
+                ?? new List<string>();
+            StatOffsets = CloneValues(source.StatOffsets);
+            StatFactors = CloneValues(source.StatFactors);
+            Aptitudes = CloneValues(source.Aptitudes);
+            CapacityOffsets = CloneValues(source.CapacityOffsets);
+            DamageFactors = CloneValues(source.DamageFactors);
+            NumericGeneFields = CloneValues(source.NumericGeneFields);
+            BooleanGeneFields = source.BooleanGeneFields?.Where(x => x != null)
+                .Select(x => new GeneBoolFieldSetting(x.FieldName) { UseOverride = x.UseOverride, Value = x.Value })
+                .ToList() ?? new List<GeneBoolFieldSetting>();
+            EnabledNeeds = CloneToggles(source.EnabledNeeds);
+            DisabledNeeds = CloneToggles(source.DisabledNeeds);
+            ImmuneHediffs = CloneToggles(source.ImmuneHediffs);
+            PreventHediffs = CloneToggles(source.PreventHediffs);
+            Abilities = CloneToggles(source.Abilities);
+            MoodEffectEnabled = source.MoodEffectEnabled;
+            MoodEffectValue = source.MoodEffectValue;
+
+            // Presets may have been created with a different mod list. Rediscover current Defs
+            // after copying so newly available entries are appended with their normal defaults.
+            definitionsDiscovered = false;
+            EnsureDefaults();
+        }
+
+        private static List<GeneValueSetting> CloneValues(List<GeneValueSetting> source)
+        {
+            return source?.Where(x => x != null)
+                .Select(x => new GeneValueSetting(x.Key, x.Value) { Enabled = x.Enabled })
+                .ToList() ?? new List<GeneValueSetting>();
+        }
+
+        private static List<GeneToggleSetting> CloneToggles(List<GeneToggleSetting> source)
+        {
+            return source?.Where(x => x != null)
+                .Select(x => new GeneToggleSetting(x.DefName) { Enabled = x.Enabled })
+                .ToList() ?? new List<GeneToggleSetting>();
+        }
+
         public void EnsureDefaults()
         {
             SelectedRaceDefNames ??= new List<string>();
