@@ -20,15 +20,15 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The Mod Options page has a '유전자 효과 설정 열기' launcher. All effect categories are hosted by the dedicated scrollable `GeneEffectSettingsWindow`; the main options page contains presets, targets and immediate reapply controls only.
 - The main options page has a '기존 폰에 즉시 반영' button. During a loaded game, it reapplies the current GeneDef configuration, applies selected race/xenotype targets to matching loaded pawns, refreshes existing gene carriers' gene and situational-thought caches, and reports the carrier count.
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
-- Gene-effect categories are accordion-style (one expanded category at a time), searchable globally, and render entries in full-width single-column rows. A search automatically expands the first category containing a match.
-- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs and abilities) use a split view: the left pane selects one source mod and the right pane shows only that mod's entries. The dedicated effect window doubles the pane width limits to 216-304 pixels. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description.
+- The gene-effect editor uses a fixed three-column layout from left to right: stat-category navigation, source-mod list, and selected entries. The category pane remains visible while browsing; selecting a category changes the middle and right panes rather than expanding an accordion. Global search automatically selects the first category containing a match.
+- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs, body parts and abilities) use the middle pane to select one source mod and the right pane to show only that mod's entries. The dedicated effect window keeps the source-mod pane width at 216-304 pixels. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description. GeneDef numeric/Boolean fields and the mood setting show a single static 'Lilly Custom Gene' entry in the middle pane because those settings do not originate from external Def providers.
 - Every category has its own entry scroll position, source-mod selection and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
 - When a source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. In the All Mods view, the same controls apply to all entries matching the current global search across every provider. They do not override the selected/unselected display filter.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - The main options page has a preset-name field with Save and Load controls. Load opens a FloatMenu listing user presets; selecting one replaces the complete settings snapshot, then saves and reapplies it.
 - Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, all numeric/toggle/Boolean effect settings, protected BodyPartDefs and mood-effect settings.
 - `GeneSettingsPresetManager` uses RimWorld Scribe for serialization, validates preset version and sanitizes names to prevent path traversal. A preset load rediscovers currently loaded Defs so new entries are appended with defaults while unavailable Defs remain harmlessly stored.
-- The final accordion category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
+- The final category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
 - The mood ThoughtDef uses `requiredGenes=LillyCustomGene`, `validWhileDespawned=true` and Baby/Child/Adult developmental stages. Its custom ThoughtWorker returns inactive when the setting is off or the configured value is zero.
 - Applying mood settings clears GeneDef's cached description and invalidates each gene carrier's situational-thought cache, so the gene tooltip and Needs mood thoughts update during play.
 - Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null and ThingDef.race.Humanlike is true. Non-humanlike animals and mechanoids are excluded because they do not consistently use the human gene tracker.
@@ -55,7 +55,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
-| Source/UI/GeneEditorWindow.cs | Inline expandable gene-effect settings UI, global search, per-category scroll/filter state, source-mod list panes, bulk selection controls, mood controls and numeric edit buffers |
+| Source/UI/GeneEditorWindow.cs | Three-column gene-effect settings UI (category / source mod / selected entries), global search, per-category scroll/filter state, bulk selection controls, mood controls and numeric edit buffers |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
 | Defs/ThoughtDefs/CustomGeneThoughts.xml | The gene-linked permanent mood ThoughtDef |
 | Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
@@ -87,10 +87,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 6. Toggle options off and verify the original XML baseline is restored after SaveAndApply.
 7. Verify that no gene is injected when Biotech is inactive.
 
-## Recent UI layout fix
+## Recent UI layout
 
 - `TargetDefPickerWindow` reserves a 40-pixel footer for the built-in bottom close button. Do not extend its checkbox scroll rectangle into this footer.
-- Gene effect configuration is no longer a window; it is part of the main Mod Options scroll view.
+- Gene effect configuration is opened from Mod Options in its own scrollable `GeneEffectSettingsWindow`.
+- The editor's three columns are ordered left-to-right as '스텟 카테고리' → '모드 목록' → '선택 항목'. The left category list is always visible; Def-backed categories show the provider mods in the middle and only the chosen provider's rows on the right.
+- GeneDef numeric/Boolean fields and the mood setting use 'Lilly Custom Gene' as the sole middle-column entry, keeping the three-column layout consistent even when the data is not supplied by other mods.
 
 ## Search helper maintenance note
 
@@ -103,7 +105,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Gene-effect list browsing and Hediff semantics
 
-- Def-backed lists use a left source-mod selector and a right single-column entry list. The selected source mod defaults to Core when present, otherwise the first alphabetical mod. '모든 모드' is available as an explicit selection.
+- Def-backed lists use a middle source-mod selector and a right single-column entry list, beside the fixed left category navigation pane. The selected source mod defaults to Core when present, otherwise the first alphabetical mod. '모든 모드' is available as an explicit selection.
 - The filter buttons are independent per category: 전체, 선택됨, 미선택. Each category retains its own entry and mod-selector scroll positions.
 - Bulk select/clear applies to the current source mod, or to all source mods when '모든 모드' is selected, and is limited to current global search results. The selected/unselected filter affects display only, not the scope of bulk changes.
 - In the '질병·부상 면역 부여' category, checked HediffDefs are added to GeneDef.makeImmuneTo. This grants immunity; it does not apply the Hediff and does not remove an existing Hediff.
@@ -111,10 +113,10 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - In the '신체 부위 파괴 면역' category, checked BodyPartDefs are stored as `ProtectedBodyParts`. A Harmony postfix on `HediffSet.GetPartHealth` returns a minimum of 1 for those parts only when the pawn has an active `LillyCustomGene`. This prevents ordinary injury damage from causing the part to be converted into `Hediff_MissingPart`. Injuries still accumulate; existing missing parts and surgery/direct removal are not restored or blocked.
 
 
-## Expanded category panel height
+## Three-column gene-effect work-area height
 
-- The gene-effect category panel height is controlled by `GeneEffectSettingsUI.ExpandedHeight` in `Source/UI/GeneEditorWindow.cs`.
-- Current height: 504 pixels. `GetHeight()` references this constant, so keep the expanded page-height calculation synchronized by using the constant rather than duplicating a numeric value.
+- The full three-column work area is controlled by `GeneEffectSettingsUI.ExpandedHeight` in `Source/UI/GeneEditorWindow.cs`.
+- Current height: 504 pixels. `GetHeight()` adds this fixed work area to the title/search/help area. Do not restore the former full-width accordion height calculation.
 
 
 ## Independent reset controls
@@ -136,8 +138,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - The Mod Options page launches `GeneEffectSettingsWindow` with the existing `GeneEffectSettingsUI` instance. Do not draw effect categories inline in the Mod Options page.
 - The dedicated window owns the outer scroll view sized from `GeneEffectSettingsUI.GetHeight()`; it saves/applies edits after closing the outer scroll view.
-- Reusing the editor instance preserves search, expanded category, per-category filters, source-mod choice and scroll positions when the window is reopened.
-- Both numeric/value lists and toggle lists use `Mathf.Clamp(width * 0.31f, 216f, 304f)` for the left source-mod pane (double the former width limits).
+- Reusing the editor instance preserves search, selected category, per-category filters, source-mod choice and scroll positions when the window is reopened.
+- The editor's content height is now a single 504-pixel three-column work area beneath the title/search/help rows; do not restore the former full-width accordion stack. The left category pane scrolls independently from the middle source-mod pane and right entry pane.
+- Both numeric/value lists and toggle lists use `Mathf.Clamp(width * 0.31f, 216f, 304f)` for the middle source-mod pane (double the former width limits).
 - Effect-row selection checkboxes must be drawn explicitly at the left edge using `Widgets.Checkbox`; text labels begin to their right. Avoid `Widgets.CheckboxLabeled` for these rows because its checkbox is positioned at the far right edge of the supplied Rect.
 
 
@@ -170,3 +173,13 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Place the value TextField immediately after the left checkbox, then start the item label after the value input plus an 8-pixel gap.
 - Keep the label clickable using `Widgets.ButtonInvisible(labelRect)` to toggle the same selection checkbox.
 - Do not move numeric inputs to the far right of long item names.
+
+
+## Three-column gene-effect editor layout
+
+- The three panes are ordered left-to-right: '스텟 카테고리' → '모드 목록' → '선택 항목'.
+- `GeneEffectSettingsUI.DrawCategorySelector` renders the left navigation list; selecting a row changes the current category and does not collapse or hide the category list.
+- `DrawCategoryBody` renders the selected category in the remaining width. Def-backed list methods draw their source-mod selector in the middle and the filtered entry list on the right.
+- `DrawBuiltInModColumn` displays the sole 'Lilly Custom Gene' provider for GeneDef numeric fields, GeneDef Boolean fields and the mood effect, preserving the same three-pane arrangement when no external Def provider exists.
+- `GetHeight()` reserves one fixed work area using `ExpandedHeight`; do not add the old `Categories.Length * HeaderHeight` accordion height calculation back.
+- Search continues to select the first category with matches. Each category preserves its own mod selection, filter and entry scroll position; the left category pane has its own scroll state.

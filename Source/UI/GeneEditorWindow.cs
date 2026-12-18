@@ -15,14 +15,13 @@ namespace Lilly.CustomGene.UI
     /// </summary>
     public sealed class GeneEffectSettingsUI
     {
-        private const float HeaderHeight = 28f;
-        private const float HeaderSpacing = 4f;
         private const float ExpandedHeight = 504f;
 
         private readonly LillyCustomGeneMod mod;
         private readonly Dictionary<int, Vector2> entryScrollPositions = new Dictionary<int, Vector2>();
         private readonly Dictionary<int, Vector2> modScrollPositions = new Dictionary<int, Vector2>();
         private readonly Dictionary<int, string> selectedModByCategory = new Dictionary<int, string>();
+        private Vector2 categoryScrollPosition;
         private readonly Dictionary<int, int> selectionFilterByCategory = new Dictionary<int, int>();
         private string searchText = "";
         private string previousSearchText = "";
@@ -64,6 +63,7 @@ namespace Lilly.CustomGene.UI
             entryScrollPositions.Clear();
             modScrollPositions.Clear();
             selectedModByCategory.Clear();
+            categoryScrollPosition = Vector2.zero;
             selectionFilterByCategory.Clear();
             numericBuffers.Clear();
             searchText = "";
@@ -73,8 +73,7 @@ namespace Lilly.CustomGene.UI
 
         public float GetHeight()
         {
-            return 82f + Categories.Length * (HeaderHeight + HeaderSpacing)
-                + (expandedCategory >= 0 ? ExpandedHeight + 8f : 0f);
+            return 82f + ExpandedHeight + 8f;
         }
 
         /// <returns>True when a setting value changed and needs to be saved/applied.</returns>
@@ -119,29 +118,66 @@ namespace Lilly.CustomGene.UI
 
             y += 30f;
             Widgets.Label(new Rect(rect.x, y, rect.width, 22f),
-                "체크한 항목만 적용됩니다. 각 카테고리를 눌러 펼치거나 접을 수 있습니다.");
+                "왼쪽에서 스텟 카테고리, 가운데에서 모드를 선택하면 오른쪽에 해당 항목이 표시됩니다.");
             y += 26f;
+
+            float categoryWidth = Mathf.Clamp(rect.width * 0.20f, 190f, 250f);
+            Rect categoryRect = new Rect(rect.x, y, categoryWidth, ExpandedHeight);
+            Rect contentRect = new Rect(categoryRect.xMax + 8f, y,
+                Mathf.Max(0f, rect.width - categoryWidth - 8f), ExpandedHeight);
+
+            DrawCategorySelector(categoryRect);
+            DrawCategoryBody(contentRect, expandedCategory);
+
+            return settingsChanged;
+        }
+
+        private void DrawCategorySelector(Rect rect)
+        {
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "스텟 카테고리");
+            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width,
+                Mathf.Max(0f, rect.height - 22f));
+            const float rowHeight = 30f;
+            float contentHeight = Categories.Length * rowHeight;
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 16f),
+                Mathf.Max(scrollRect.height, contentHeight));
+            Vector2 scroll = categoryScrollPosition;
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
 
             for (int i = 0; i < Categories.Length; i++)
             {
-                int selectedCount = GetSelectedCount(i);
-                string marker = expandedCategory == i ? "▼ " : "▶ ";
-                string buttonLabel = marker + Categories[i] + "    (선택 " + selectedCount + "개)";
-                if (Widgets.ButtonText(new Rect(rect.x, y, rect.width, HeaderHeight), buttonLabel))
-                {
-                    expandedCategory = expandedCategory == i ? -1 : i;
-                }
+                Rect row = new Rect(0f, i * rowHeight, viewRect.width, 27f);
+                bool selected = expandedCategory == i;
+                if (selected)
+                    Widgets.DrawBoxSolid(row, new Color(0.08f, 0.26f, 0.28f, 0.95f));
 
-                y += HeaderHeight + HeaderSpacing;
-                if (expandedCategory == i)
-                {
-                    Rect bodyRect = new Rect(rect.x + 6f, y, Mathf.Max(0f, rect.width - 12f), ExpandedHeight);
-                    DrawCategoryBody(bodyRect, i);
-                    y += ExpandedHeight + 8f;
-                }
+                string buttonLabel = Categories[i] + "  (" + GetSelectedCount(i) + ")";
+                if (Widgets.ButtonText(row, buttonLabel))
+                    expandedCategory = i;
+
+                TooltipHandler.TipRegion(row,
+                    Categories[i] + "\n선택 " + GetSelectedCount(i) + "개"
+                    + (GetVisibleCount(i) > 0 ? " / 검색 결과 " + GetVisibleCount(i) + "개" : " / 검색 결과 없음"));
             }
 
-            return settingsChanged;
+            Widgets.EndScrollView();
+            categoryScrollPosition = scroll;
+        }
+
+        private Rect DrawBuiltInModColumn(Rect rect)
+        {
+            float selectorWidth = Mathf.Clamp(rect.width * 0.31f, 216f, 304f);
+            Rect selectorRect = new Rect(rect.x, rect.y, selectorWidth, rect.height);
+            Widgets.Label(new Rect(selectorRect.x, selectorRect.y, selectorRect.width, 20f), "모드 목록");
+            Rect builtInModRect = new Rect(selectorRect.x, selectorRect.y + 24f,
+                selectorRect.width, 28f);
+            Widgets.DrawBoxSolid(builtInModRect, new Color(0.08f, 0.26f, 0.28f, 0.95f));
+            Widgets.Label(builtInModRect.ContractedBy(6f), "Lilly Custom Gene");
+            TooltipHandler.TipRegion(builtInModRect,
+                "이 카테고리는 다른 모드의 Def가 아니라 Lilly Custom Gene의 GeneDef 필드를 편집합니다.");
+
+            return new Rect(selectorRect.xMax + 8f, rect.y,
+                Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
         }
 
         private void DrawCategoryBody(Rect rect, int category)
@@ -169,10 +205,10 @@ namespace Lilly.CustomGene.UI
                         x => x.defName, x => x.LabelCap.ToString(), category);
                     break;
                 case 5:
-                    DrawNumericFields(rect);
+                    DrawNumericFields(DrawBuiltInModColumn(rect));
                     break;
                 case 6:
-                    DrawBooleanFields(rect);
+                    DrawBooleanFields(DrawBuiltInModColumn(rect));
                     break;
                 case 7:
                     DrawToggleList(rect, mod.Settings.EnabledNeeds, DefDatabase<NeedDef>.AllDefsListForReading,
@@ -203,7 +239,7 @@ namespace Lilly.CustomGene.UI
                         "선택한 신체 부위는 LillyCustomGene을 가진 폰에게 일반 피해가 누적되어도 파괴된 부위로 처리되지 않습니다. 부상은 계속 적용됩니다. 이미 사라진 부위, 수술 또는 직접 제거된 부위는 복구하지 않습니다.");
                     break;
                 case 13:
-                    DrawMoodEffectSettings(rect);
+                    DrawMoodEffectSettings(DrawBuiltInModColumn(rect));
                     break;
             }
         }
@@ -405,7 +441,7 @@ namespace Lilly.CustomGene.UI
 
         private string DrawModSelector(Rect rect, int category, List<ModGroupInfo> groups)
         {
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "모드 선택");
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "모드 목록");
             string selected = GetSelectedMod(category, groups);
             int totalCount = groups.Sum(x => x.Count);
             int totalSelected = groups.Sum(x => x.SelectedCount);
@@ -466,7 +502,7 @@ namespace Lilly.CustomGene.UI
             int itemCount, int selectedCount, Action<bool> bulkAction)
         {
             Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f),
-                scopeName + "  |  검색 " + itemCount + "개  |  선택 " + selectedCount + "개");
+                "선택 항목  |  " + scopeName + "  |  검색 " + itemCount + "개  |  선택 " + selectedCount + "개");
 
             float y = rect.y + 21f;
             float filterWidth = Mathf.Max(0f, (rect.width - 8f) / 3f);
@@ -532,10 +568,11 @@ namespace Lilly.CustomGene.UI
         private void DrawMoodEffectSettings(Rect rect)
         {
             CustomGeneSettings settings = mod.Settings;
-            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 36f),
+            Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "선택 항목");
+            Widgets.Label(new Rect(rect.x, rect.y + 22f, rect.width, 36f),
                 "LillyCustomGene을 가진 폰에게 지속적으로 적용되는 유전자 기분 효과입니다.");
 
-            float y = rect.y + 42f;
+            float y = rect.y + 64f;
             bool enabled = settings.MoodEffectEnabled;
             Widgets.CheckboxLabeled(new Rect(rect.x, y, rect.width, 26f),
                 "기본 기분 효과 사용", ref enabled);

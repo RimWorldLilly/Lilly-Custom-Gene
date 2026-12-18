@@ -1,3 +1,13 @@
+v1.2.65
+
+----------------------------------------
+
+1.2.65
+- Reorganized the gene-effect editor into three vertical panes: left stat-category list, middle mod list, and right selected entries.
+- Kept the category list permanently visible while switching categories; the middle and right panes update to the selected category.
+- Added a 'Lilly Custom Gene' middle-pane entry for GeneDef numeric/Boolean fields and the mood setting so those categories retain the same three-pane layout.
+- Updated README and AI handoff instructions to document the new layout.
+
 v1.2.64
 
 ----------------------------------------
