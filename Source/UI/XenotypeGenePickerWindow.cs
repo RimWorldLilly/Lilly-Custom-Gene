@@ -257,17 +257,12 @@ namespace Lilly.CustomGene.UI
                 foreach (GeneCategoryGroup group in categoryGroups)
                 {
                     bool collapsed = IsGeneCategoryCollapsed(group.Key);
-                    List<GeneDef> selectedCategoryGenes = group.Genes
-                        .Where(gene => selectedNames.Contains(gene.defName))
-                        .ToList();
-                    int selectedCount = selectedCategoryGenes.Count;
-                    string categoryBiostatTotals = FormatBiostatTotals(selectedCategoryGenes);
+                    int selectedCount = group.Genes.Count(gene => selectedNames.Contains(gene.defName));
                     Rect headerRect = new Rect(0f, y, viewRect.width, GeneCategoryHeaderHeight - 2f);
                     Widgets.DrawBoxSolid(headerRect, new Color(0.13f, 0.25f, 0.31f, 0.96f));
                     string marker = collapsed ? "▶" : "▼";
                     Widgets.Label(headerRect.ContractedBy(7f), marker + "  " + group.Label
-                        + "  (선택 " + selectedCount + "/" + group.Genes.Count + ")  "
-                        + categoryBiostatTotals);
+                        + "  (선택 " + selectedCount + "/" + group.Genes.Count + ")");
                     if (Widgets.ButtonInvisible(headerRect))
                     {
                         collapsedGeneCategories[group.Key] = !collapsed;
@@ -275,8 +270,7 @@ namespace Lilly.CustomGene.UI
                         collapsed = !collapsed;
                     }
                     TooltipHandler.TipRegion(headerRect, "유전자 분류: " + group.Label
-                        + "\n검색 결과: " + group.Genes.Count + "개  |  선택: " + selectedCount + "개"
-                        + "\n" + categoryBiostatTotals);
+                        + "\n검색 결과: " + group.Genes.Count + "개  |  선택: " + selectedCount + "개");
                     y += GeneCategoryHeaderHeight;
 
                     if (collapsed)
