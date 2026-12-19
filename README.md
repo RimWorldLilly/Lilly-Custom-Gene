@@ -6,8 +6,8 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 
 - Adds one custom GeneDef: LillyCustomGene.
 - Adds one custom XenotypeDef: LillyCustomXenotype, with an in-game gene-composition editor for selecting GeneDefs from every loaded mod.
-- Adds a permanent gene-linked mood thought for LillyCustomGene, configurable from Mod Options.
-- The mood thought can be enabled/disabled and its base mood effect value can be edited without restarting.
+- Adds editable GeneDef biostat settings for `biostatCpx`, `biostatMet` and `biostatArc` in the combined '생체 통계 및 기분 효과' category. Defaults match the XML values: 0 / 10 / 0.
+- Adds a permanent gene-linked mood thought for LillyCustomGene in that same category; it can be enabled/disabled and its base mood effect value can be edited without restarting.
 - Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
 - When Fixed Pawn Generate is loaded, open an optional per-FixedPawnDef editor to select additional GeneDefs as xenogenes and choose a XenotypeDef from a dedicated fourth pane. The xenotype pane includes '변경 안함' to preserve the original FixedPawnDef xenotype/custom xenotype. The integration is reflection-based and does not make Fixed Pawn Generate a hard dependency.
@@ -18,7 +18,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, Hediff immunity, HediffGiver prevention, protected body parts and abilities.
 - Groups StatDef offset/factor entries by their native StatCategoryDef in the right pane, using the game's category labels and display order. Mod-added stat categories are discovered automatically and each group can be collapsed independently.
 - The '질병·부상 면역 부여' option grants immunity to selected conditions; it neither applies them nor removes existing conditions. '상태 발생 차단' prevents selected HediffGiver sources from applying conditions, but does not remove conditions already present.
-- Reflects supported public numeric and Boolean fields on GeneDef.
+- Reflects supported public numeric and Boolean fields on GeneDef. The three dedicated biostat fields are excluded from the generic numeric list to avoid duplicate controls.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
 - Supports named XML presets for backing up, sharing and restoring the complete configuration, including the selected genes in LillyCustomXenotype.
@@ -29,6 +29,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Opens the gene-effect editor in a dedicated window from Mod Options, with a three-column layout from left to right: stat category navigation → source-mod list → selected entries. The three columns expand to fill the available window height; each column scrolls independently. The source-mod pane uses independent checkboxes, supports selecting multiple mods together, and provides mod-wide select/clear buttons. The right list combines entries from all checked mods; numeric rows remain checkbox → value input → name.
 - Provides category filters for all/selected/unselected entries and bulk select/clear for the current search results within the checked source mods.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
+- The three biostat values are saved in ModSettings, full-configuration presets and the combined category preset. The existing category preset folder remains `MoodEffect` so previously saved subwindow presets remain discoverable.
 - The mood effect uses a requiredGenes ThoughtDef, so it is active only while LillyCustomGene is active on the pawn. Its option toggle removes the thought cleanly rather than leaving a zero-value entry.
 
 ## Compatibility
