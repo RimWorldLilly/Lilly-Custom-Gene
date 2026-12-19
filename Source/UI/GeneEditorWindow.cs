@@ -15,8 +15,6 @@ namespace Lilly.CustomGene.UI
     /// </summary>
     public sealed class GeneEffectSettingsUI
     {
-        private const float ExpandedHeight = 504f;
-
         private readonly LillyCustomGeneMod mod;
         private readonly Dictionary<int, Vector2> entryScrollPositions = new Dictionary<int, Vector2>();
         private readonly Dictionary<int, Vector2> modScrollPositions = new Dictionary<int, Vector2>();
@@ -71,11 +69,6 @@ namespace Lilly.CustomGene.UI
             expandedCategory = 0;
         }
 
-        public float GetHeight()
-        {
-            return 82f + ExpandedHeight + 8f;
-        }
-
         /// <returns>True when a setting value changed and needs to be saved/applied.</returns>
         public bool Draw(Rect rect)
         {
@@ -121,10 +114,11 @@ namespace Lilly.CustomGene.UI
                 "왼쪽에서 스텟 카테고리, 가운데에서 모드를 선택하면 오른쪽에 해당 항목이 표시됩니다.");
             y += 26f;
 
+            float workAreaHeight = Mathf.Max(0f, rect.yMax - y - 8f);
             float categoryWidth = Mathf.Clamp(rect.width * 0.20f, 190f, 250f);
-            Rect categoryRect = new Rect(rect.x, y, categoryWidth, ExpandedHeight);
+            Rect categoryRect = new Rect(rect.x, y, categoryWidth, workAreaHeight);
             Rect contentRect = new Rect(categoryRect.xMax + 8f, y,
-                Mathf.Max(0f, rect.width - categoryWidth - 8f), ExpandedHeight);
+                Mathf.Max(0f, rect.width - categoryWidth - 8f), workAreaHeight);
 
             DrawCategorySelector(categoryRect);
             DrawCategoryBody(contentRect, expandedCategory);
@@ -859,7 +853,6 @@ namespace Lilly.CustomGene.UI
     {
         private readonly LillyCustomGeneMod mod;
         private readonly GeneEffectSettingsUI editor;
-        private Vector2 scrollPosition;
 
         public GeneEffectSettingsWindow(LillyCustomGeneMod mod, GeneEffectSettingsUI editor)
         {
@@ -879,12 +872,7 @@ namespace Lilly.CustomGene.UI
         {
             Widgets.DrawMenuSection(inRect);
             Rect area = inRect.ContractedBy(8f);
-            float contentHeight = editor.GetHeight();
-            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
-                Mathf.Max(area.height, contentHeight));
-            Widgets.BeginScrollView(area, ref scrollPosition, viewRect);
-            bool changed = editor.Draw(new Rect(0f, 0f, viewRect.width, contentHeight));
-            Widgets.EndScrollView();
+            bool changed = editor.Draw(area);
 
             if (changed)
                 mod.SaveAndApply();

@@ -115,8 +115,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Three-column gene-effect work-area height
 
-- The full three-column work area is controlled by `GeneEffectSettingsUI.ExpandedHeight` in `Source/UI/GeneEditorWindow.cs`.
-- Current height: 504 pixels. `GetHeight()` adds this fixed work area to the title/search/help area. Do not restore the former full-width accordion height calculation.
+- The three-column work area is sized dynamically from the remaining height of the dedicated window after the title, search and help rows.
+- Keep an 8-pixel bottom inset; do not reintroduce a fixed pixel height or the old full-width accordion height calculation.
+- The left category list, middle source-mod list and right selected-entry list each use their own scroll view, so the full available window height can be used without an outer scroll view.
 
 
 ## Independent reset controls
@@ -137,9 +138,10 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Dedicated gene-effect window and row layout
 
 - The Mod Options page launches `GeneEffectSettingsWindow` with the existing `GeneEffectSettingsUI` instance. Do not draw effect categories inline in the Mod Options page.
-- The dedicated window owns the outer scroll view sized from `GeneEffectSettingsUI.GetHeight()`; it saves/applies edits after closing the outer scroll view.
+- The dedicated window passes its full contracted content rectangle directly to GeneEffectSettingsUI.Draw; the editor saves/applies edits after drawing.
+- The three-column work area automatically fills the remaining vertical space below the title/search/help rows, leaving only an 8-pixel bottom inset. Do not add a fixed height or an outer scroll view that leaves unused space below the columns.
+- Each of the left category pane, middle source-mod pane and right entry pane retains its own independent scroll view.
 - Reusing the editor instance preserves search, selected category, per-category filters, source-mod choice and scroll positions when the window is reopened.
-- The editor's content height is now a single 504-pixel three-column work area beneath the title/search/help rows; do not restore the former full-width accordion stack. The left category pane scrolls independently from the middle source-mod pane and right entry pane.
 - Both numeric/value lists and toggle lists use `Mathf.Clamp(width * 0.31f, 216f, 304f)` for the middle source-mod pane (double the former width limits).
 - Effect-row selection checkboxes must be drawn explicitly at the left edge using `Widgets.Checkbox`; text labels begin to their right. Avoid `Widgets.CheckboxLabeled` for these rows because its checkbox is positioned at the far right edge of the supplied Rect.
 
@@ -181,7 +183,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `GeneEffectSettingsUI.DrawCategorySelector` renders the left navigation list; selecting a row changes the current category and does not collapse or hide the category list.
 - `DrawCategoryBody` renders the selected category in the remaining width. Def-backed list methods draw their source-mod selector in the middle and the filtered entry list on the right.
 - `DrawBuiltInModColumn` displays the sole 'Lilly Custom Gene' provider for GeneDef numeric fields, GeneDef Boolean fields and the mood effect, preserving the same three-pane arrangement when no external Def provider exists.
-- `GetHeight()` reserves one fixed work area using `ExpandedHeight`; do not add the old `Categories.Length * HeaderHeight` accordion height calculation back.
+- The three-column work area uses the height remaining in the window after the top controls, with an 8-pixel bottom inset; do not add a fixed height or the old `Categories.Length * HeaderHeight` accordion height calculation back.
 - Search continues to select the first category with matches. Each category preserves its own mod selection, filter and entry scroll position; the left category pane has its own scroll state.
 
 

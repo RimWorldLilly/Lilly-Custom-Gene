@@ -1,3 +1,12 @@
+v1.2.67
+
+----------------------------------------
+
+1.2.67
+- Removed the fixed 504-pixel height from the three-column gene-effect editor.
+- Expanded the stat-category, source-mod and selected-entry panes to fill the available vertical space in the editor window, leaving only an 8-pixel bottom inset.
+- Removed the redundant outer scroll view while preserving independent scrolling inside each of the three panes.
+
 v1.2.66
 
 ----------------------------------------
