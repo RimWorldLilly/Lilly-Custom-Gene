@@ -1,3 +1,11 @@
+v1.5.77
+
+----------------------------------------
+
+1.5.77
+- Strengthened the selected gene-effect category navigation state with a saturated teal background, cyan left accent bar, diamond marker and brighter text.
+- Added a separate hover-row treatment while preserving category selection, counts, tooltips and scrolling.
+
 v1.5.76
 
 ----------------------------------------

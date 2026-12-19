@@ -63,3 +63,6 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 
 
 - In the gene-effect editor, all selection checkboxes and numeric value inputs are placed before their item names. Boolean GeneDef rows place both the override checkbox and the actual Boolean value checkbox before the field name; the mood-effect numeric input also precedes its label.
+
+
+- The left gene-effect category navigation clearly distinguishes the active category with a saturated teal background, cyan accent bar, diamond marker and brighter label. Hovered rows use a separate subdued highlight.

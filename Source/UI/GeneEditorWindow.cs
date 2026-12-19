@@ -168,11 +168,32 @@ namespace Lilly.CustomGene.UI
             {
                 Rect row = new Rect(0f, i * rowHeight, viewRect.width, 27f);
                 bool selected = expandedCategory == i;
-                if (selected)
-                    Widgets.DrawBoxSolid(row, new Color(0.08f, 0.26f, 0.28f, 0.95f));
+                bool hovered = Mouse.IsOver(row);
 
-                string buttonLabel = Categories[i] + "  (" + GetSelectedCount(i) + ")";
-                if (Widgets.ButtonText(row, buttonLabel))
+                // Make the active category unmistakable without relying on the default button tint.
+                if (selected)
+                    Widgets.DrawBoxSolid(row, new Color(0.035f, 0.29f, 0.38f, 1f));
+                else if (hovered)
+                    Widgets.DrawBoxSolid(row, new Color(0.18f, 0.22f, 0.25f, 0.95f));
+                else
+                    Widgets.DrawBoxSolid(row, new Color(0.10f, 0.12f, 0.14f, 0.72f));
+
+                if (selected)
+                    Widgets.DrawBoxSolid(new Rect(row.x, row.y, 4f, row.height),
+                        new Color(0.20f, 0.82f, 0.95f, 1f));
+
+                string marker = selected ? "◆  " : "   ";
+                string buttonLabel = marker + Categories[i] + "  (" + GetSelectedCount(i) + ")";
+                Color previousColor = GUI.color;
+                GUI.color = selected
+                    ? Color.white
+                    : hovered ? new Color(0.92f, 0.96f, 0.98f, 1f)
+                    : new Color(0.76f, 0.80f, 0.83f, 1f);
+                Widgets.Label(new Rect(row.x + (selected ? 11f : 7f), row.y,
+                    row.width - 14f, row.height), buttonLabel);
+                GUI.color = previousColor;
+
+                if (Widgets.ButtonInvisible(row))
                     expandedCategory = i;
 
                 TooltipHandler.TipRegion(row,

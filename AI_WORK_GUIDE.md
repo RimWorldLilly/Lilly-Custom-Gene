@@ -256,3 +256,11 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The first preview version covers the GeneDef's configured `statOffsets`, `statFactors`, and `capMods` only. Stats are grouped with native `StatCategoryDef` labels and display order. Do not imply that abilities, needs, traits, hediff immunity, aptitudes, mood effects, or other effect types are reflected yet.
 - The preview window compares the current GeneDef effect signature on draw and recomputes when it changes; the manual refresh button forces a recalculation. Closing the window removes the temporary pawn from WorldPawns if necessary and passes it to `WorldPawns.PassToWorld(..., PawnDiscardDecideMode.Discard)`, matching PawnGenerator's discard path so it does not remain as a free world pawn.
 - Keep all temporary generation, cloned definitions and pawn references isolated from real pawns and DefDatabase. Do not add the preview pawn to a map or save it.
+
+
+## Gene-effect category selection highlight
+
+- In `GeneEffectSettingsUI.DrawCategorySelector`, draw category rows manually rather than relying on the default `Widgets.ButtonText` background.
+- The selected category must be visually unmistakable: saturated teal row background, a 4-pixel cyan accent bar on the left, a diamond marker before its label and bright text.
+- Non-selected rows use a subdued dark background and light-gray text; hovered rows use a separate neutral highlight via `Mouse.IsOver(row)`.
+- Use `Widgets.ButtonInvisible(row)` for click handling so the custom background and label remain visible. Preserve independent scroll, category counts, tooltip and search auto-selection behavior.
