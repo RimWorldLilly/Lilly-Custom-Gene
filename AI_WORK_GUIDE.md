@@ -236,3 +236,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - In `XenotypeGenePickerWindow.DrawGeneList`, every gene row places its checkbox at the far left and the gene label to its right. Use `Widgets.Checkbox` at `row.x + 2f`, then place the label from `row.x + 32f` onward.
 - Keep the gene label clickable with `Widgets.ButtonInvisible(labelRect)` so clicking the text toggles the same selection state. Do not use `Widgets.CheckboxLabeled` for these rows because it positions the checkbox at the far right of the supplied rectangle.
 - Preserve the row tooltip, selected DefName list synchronization, per-change `SaveAndApply`, search scope and bulk select/clear behavior.
+
+## LillyCustomXenotype gene category groups
+
+- `GeneDef.displayCategory` is the native `GeneCategoryDef` that RimWorld uses to organize xenotype genes. Group the selected source's visible genes by `displayCategory.defName`; do not hard-code vanilla categories.
+- Render each category as a clickable header with selected/visible counts. Headers toggle collapsed state independently and default to expanded.
+- Sort category headers by descending `GeneCategoryDef.displayPriorityInXenotype`, matching `GeneUtility.SortGeneDefs`; sort genes inside each category by ascending `GeneDef.displayOrderInCategory`, then label and DefName.
+- Search must also match `GeneCategoryDef.LabelCap` and its DefName, so a category search reveals all genes within that category.
+- Preserve the gene row checkbox at the left (row.x + 2), label from row.x + 32, and label click-to-toggle behavior. Keep per-gene tooltips, selected DefName synchronization, per-change SaveAndApply and the existing mod filter / bulk controls.
+- The right pane displays group headers for either `모든 모드` or the selected provider mod. Category headers do not change the left source-mod grouping.

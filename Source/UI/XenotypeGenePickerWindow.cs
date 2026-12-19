@@ -15,12 +15,15 @@ namespace Lilly.CustomGene.UI
         private const string AllModsKey = "*";
         private const float ModRowHeight = 29f;
         private const float GeneRowHeight = 25f;
+        private const float GeneCategoryHeaderHeight = 28f;
 
         private readonly LillyCustomGeneMod mod;
         private Vector2 modScrollPosition;
         private Vector2 geneScrollPosition;
         private string searchText = "";
         private string selectedModKey = AllModsKey;
+        private readonly Dictionary<string, bool> collapsedGeneCategories =
+            new Dictionary<string, bool>(StringComparer.Ordinal);
 
         private static readonly Color SelectedModBackground = new Color(0.08f, 0.26f, 0.28f, 0.95f);
         private static readonly Color ModAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
@@ -32,6 +35,14 @@ namespace Lilly.CustomGene.UI
             public string PackageId;
             public List<GeneDef> AllGenes;
             public List<GeneDef> VisibleGenes;
+        }
+
+        private sealed class GeneCategoryGroup
+        {
+            public string Key;
+            public string Label;
+            public float DisplayPriority;
+            public List<GeneDef> Genes;
         }
 
         public XenotypeGenePickerWindow(LillyCustomGeneMod mod)
@@ -213,8 +224,16 @@ namespace Lilly.CustomGene.UI
 
             Rect scrollRect = new Rect(columnRect.x, controlsY + 30f, columnRect.width,
                 Mathf.Max(0f, columnRect.height - 96f));
+            List<GeneCategoryGroup> categoryGroups = BuildGeneCategoryGroups(visibleGenes);
+            float contentHeight = 0f;
+            foreach (GeneCategoryGroup group in categoryGroups)
+            {
+                contentHeight += GeneCategoryHeaderHeight;
+                if (!IsGeneCategoryCollapsed(group.Key))
+                    contentHeight += group.Genes.Count * GeneRowHeight;
+            }
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 18f),
-                Mathf.Max(scrollRect.height, visibleGenes.Count * GeneRowHeight));
+                Mathf.Max(scrollRect.height, contentHeight));
             Widgets.BeginScrollView(scrollRect, ref geneScrollPosition, viewRect);
 
             if (visibleGenes.Count == 0)
@@ -223,46 +242,99 @@ namespace Lilly.CustomGene.UI
             }
             else
             {
-                for (int i = 0; i < visibleGenes.Count; i++)
+                float y = 0f;
+                foreach (GeneCategoryGroup group in categoryGroups)
                 {
-                    GeneDef gene = visibleGenes[i];
-                    Rect row = new Rect(0f, i * GeneRowHeight, viewRect.width, GeneRowHeight);
-                    bool enabled = selectedNames.Contains(gene.defName);
-                    string label = (gene.label ?? gene.defName).CapitalizeFirst()
-                        + " [" + gene.defName + "]";
-
-                    // Anchor the checkbox at the left edge, before the gene name.
-                    Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
-                    Rect labelRect = new Rect(row.x + 32f, row.y,
-                        Mathf.Max(0f, row.width - 32f), row.height);
-                    Widgets.Label(labelRect, label);
-                    if (Widgets.ButtonInvisible(labelRect))
-                        enabled = !enabled;
-
-                    bool changed = false;
-                    if (enabled && selectedNames.Add(gene.defName))
+                    bool collapsed = IsGeneCategoryCollapsed(group.Key);
+                    int selectedCount = group.Genes.Count(gene => selectedNames.Contains(gene.defName));
+                    Rect headerRect = new Rect(0f, y, viewRect.width, GeneCategoryHeaderHeight - 2f);
+                    Widgets.DrawBoxSolid(headerRect, new Color(0.13f, 0.25f, 0.31f, 0.96f));
+                    string marker = collapsed ? "▶" : "▼";
+                    Widgets.Label(headerRect.ContractedBy(7f), marker + "  " + group.Label
+                        + "  (선택 " + selectedCount + "/" + group.Genes.Count + ")");
+                    if (Widgets.ButtonInvisible(headerRect))
                     {
-                        selected.Add(gene.defName);
-                        changed = true;
+                        collapsedGeneCategories[group.Key] = !collapsed;
+                        geneScrollPosition = Vector2.zero;
+                        collapsed = !collapsed;
                     }
-                    else if (!enabled && selectedNames.Remove(gene.defName))
+                    TooltipHandler.TipRegion(headerRect, "유전자 분류: " + group.Label
+                        + "\n검색 결과: " + group.Genes.Count + "개  |  선택: " + selectedCount + "개");
+                    y += GeneCategoryHeaderHeight;
+
+                    if (collapsed)
+                        continue;
+
+                    foreach (GeneDef gene in group.Genes)
                     {
-                        selected.RemoveAll(name => name == gene.defName);
-                        changed = true;
+                        Rect row = new Rect(0f, y, viewRect.width, GeneRowHeight);
+                        bool enabled = selectedNames.Contains(gene.defName);
+                        string label = (gene.label ?? gene.defName).CapitalizeFirst()
+                            + " [" + gene.defName + "]";
+
+                        // Keep the checkbox at the left of the gene name.
+                        Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
+                        Rect labelRect = new Rect(row.x + 32f, row.y,
+                            Mathf.Max(0f, row.width - 32f), row.height);
+                        Widgets.Label(labelRect, label);
+                        if (Widgets.ButtonInvisible(labelRect))
+                            enabled = !enabled;
+
+                        bool changed = false;
+                        if (enabled && selectedNames.Add(gene.defName))
+                        {
+                            selected.Add(gene.defName);
+                            changed = true;
+                        }
+                        else if (!enabled && selectedNames.Remove(gene.defName))
+                        {
+                            selected.RemoveAll(name => name == gene.defName);
+                            changed = true;
+                        }
+
+                        string sourceMod = GetModName(gene);
+                        TooltipHandler.TipRegion(row, gene.LabelCap.ToString() + "\n분류: " + group.Label
+                            + "\nDefName: " + gene.defName
+                            + "\n모드: " + sourceMod
+                            + "\nPackageId: " + (gene.modContentPack?.PackageId ?? "Ludeon.Core")
+                            + (string.IsNullOrWhiteSpace(gene.description) ? "" : "\n\n" + gene.description));
+
+                        if (changed)
+                            mod.SaveAndApply();
+                        y += GeneRowHeight;
                     }
-
-                    string sourceMod = GetModName(gene);
-                    TooltipHandler.TipRegion(row, gene.LabelCap.ToString() + "\nDefName: " + gene.defName
-                        + "\n모드: " + sourceMod
-                        + "\nPackageId: " + (gene.modContentPack?.PackageId ?? "Ludeon.Core")
-                        + (string.IsNullOrWhiteSpace(gene.description) ? "" : "\n\n" + gene.description));
-
-                    if (changed)
-                        mod.SaveAndApply();
                 }
             }
 
             Widgets.EndScrollView();
+        }
+
+        private static List<GeneCategoryGroup> BuildGeneCategoryGroups(List<GeneDef> genes)
+        {
+            return genes.GroupBy(gene => gene.displayCategory?.defName ?? "__Uncategorized__", StringComparer.Ordinal)
+                .Select(group =>
+                {
+                    GeneCategoryDef category = group.First().displayCategory;
+                    return new GeneCategoryGroup
+                    {
+                        Key = group.Key,
+                        Label = category?.LabelCap.ToString() ?? "기타",
+                        DisplayPriority = category?.displayPriorityInXenotype ?? float.MinValue,
+                        Genes = group
+                            .OrderBy(gene => gene.displayOrderInCategory)
+                            .ThenBy(gene => gene.label ?? gene.defName, StringComparer.OrdinalIgnoreCase)
+                            .ThenBy(gene => gene.defName, StringComparer.Ordinal)
+                            .ToList()
+                    };
+                })
+                .OrderByDescending(group => group.DisplayPriority)
+                .ThenBy(group => group.Label, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        private bool IsGeneCategoryCollapsed(string categoryKey)
+        {
+            return collapsedGeneCategories.TryGetValue(categoryKey, out bool collapsed) && collapsed;
         }
 
         private string GetSelectedModName(List<GeneModGroup> groups)
@@ -296,7 +368,9 @@ namespace Lilly.CustomGene.UI
                 || Contains(gene.defName, search)
                 || Contains(gene.description, search)
                 || Contains(gene.modContentPack?.Name, search)
-                || Contains(gene.modContentPack?.PackageId, search);
+                || Contains(gene.modContentPack?.PackageId, search)
+                || Contains(gene.displayCategory?.LabelCap.ToString(), search)
+                || Contains(gene.displayCategory?.defName, search);
         }
 
         private static bool Contains(string value, string search)

@@ -1,3 +1,12 @@
+v1.4.73
+
+----------------------------------------
+
+1.4.73
+- Grouped LillyCustomXenotype genes under collapsible native GeneCategoryDef headers.
+- Matched RimWorld's xenotype category and gene ordering, included category labels in search, and displayed selected/total counts per category.
+- Kept each gene checkbox before its name, with clickable labels and existing mod-scoped bulk selection.
+
 v1.3.72
 
 ----------------------------------------
