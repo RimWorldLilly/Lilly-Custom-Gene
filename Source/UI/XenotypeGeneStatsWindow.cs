@@ -758,6 +758,11 @@ namespace Lilly.CustomGene.UI
             List<EffectLine> lines = new List<EffectLine>();
             foreach (GeneDef gene in genes)
             {
+                if (!string.IsNullOrWhiteSpace(gene.description))
+                    lines.Add(MakeLine(GeneTitle(gene) + " - 유전자 설명 (마우스 오버)",
+                        gene.description,
+                        "GeneDef.description에 작성된 원본 설명입니다."));
+
                 if (gene.customEffectDescriptions != null)
                 {
                     foreach (string description in gene.customEffectDescriptions)
