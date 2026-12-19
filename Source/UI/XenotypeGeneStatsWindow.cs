@@ -665,6 +665,25 @@ namespace Lilly.CustomGene.UI
             AddFlag(lines, genes, x => !x.tattoosVisible, "문신 표시 비활성화");
             AddFlag(lines, genes, x => x.womenCanHaveBeards, "여성 수염 허용");
 
+            if (genes.Any(x => string.Equals(x.defName, "LillyCustomGene", StringComparison.Ordinal))
+                && mod?.Settings?.ProtectedBodyParts != null)
+            {
+                List<string> protectedParts = mod.Settings.ProtectedBodyParts
+                    .Where(x => x != null && x.Enabled)
+                    .Select(x =>
+                    {
+                        BodyPartDef part = DefDatabase<BodyPartDef>.GetNamedSilentFail(x.DefName);
+                        return part?.LabelCap.ToString() ?? x.DefName;
+                    })
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                if (protectedParts.Count > 0)
+                    lines.Add(MakeLine("파괴 방지 신체 부위: " + string.Join(", ", protectedParts),
+                        "LillyCustomGene에 연결된 이 모드의 별도 설정입니다. 폰에게 LillyCustomGene이 활성 상태일 때 적용됩니다.",
+                        "LillyCustomGene"));
+            }
+
             AddSection("특수 면역 및 상태", lines);
         }
 
@@ -691,9 +710,9 @@ namespace Lilly.CustomGene.UI
                         + string.Join(", ", gene.forcedHeadTypes.Where(x => x != null).Select(x => x.LabelCap.ToString())),
                         null, GeneTitle(gene)));
                 if (gene.hairTagFilter != null)
-                    lines.Add(MakeLine("머리카락 태그 제한: " + gene.hairTagFilter, null, GeneTitle(gene)));
+                    lines.Add(MakeLine("머리카락 태그 제한: " + FormatTagFilter(gene.hairTagFilter), null, GeneTitle(gene)));
                 if (gene.beardTagFilter != null)
-                    lines.Add(MakeLine("수염 태그 제한: " + gene.beardTagFilter, null, GeneTitle(gene)));
+                    lines.Add(MakeLine("수염 태그 제한: " + FormatTagFilter(gene.beardTagFilter), null, GeneTitle(gene)));
                 if (gene.minMelanin >= 0f)
                     lines.Add(MakeLine("최소 멜라닌: " + FormatNumber(gene.minMelanin), null, GeneTitle(gene)));
                 if (!Mathf.Approximately(gene.randomBrightnessFactor, 0f))
@@ -703,6 +722,24 @@ namespace Lilly.CustomGene.UI
                     lines.Add(MakeLine("추가 렌더링 노드: " + gene.renderNodeProperties.Count + "개",
                         "유전자에 연결된 렌더링 노드 속성이 있습니다. 세부 렌더링은 해당 모드의 렌더 노드 정의에 따릅니다.",
                         GeneTitle(gene)));
+                if (gene.soundCall != null)
+                    lines.Add(MakeLine("울음소리: " + gene.soundCall.LabelCap, null, GeneTitle(gene)));
+                if (gene.soundDeath != null)
+                    lines.Add(MakeLine("사망 소리: " + gene.soundDeath.LabelCap, null, GeneTitle(gene)));
+                if (gene.soundWounded != null)
+                    lines.Add(MakeLine("부상 소리: " + gene.soundWounded.LabelCap, null, GeneTitle(gene)));
+                if (gene.deathHistoryEvent != null)
+                    lines.Add(MakeLine("사망 기록 이벤트: " + gene.deathHistoryEvent.LabelCap, null, GeneTitle(gene)));
+                if (gene.removeOnRedress)
+                    lines.Add(MakeLine("의복 재착용 시 유전자 제거", null, GeneTitle(gene)));
+                if (!gene.passOnDirectly)
+                    lines.Add(MakeLine("유전자 직접 전승 비활성화", null, GeneTitle(gene)));
+                if (gene.resourceGizmoThresholds != null && gene.resourceGizmoThresholds.Count > 0)
+                    lines.Add(MakeLine("자원 표시 임계값: "
+                        + string.Join(", ", gene.resourceGizmoThresholds.Select(FormatNumber)),
+                        "유전자 자원 표시 장치에 사용되는 임계값입니다.", GeneTitle(gene)));
+                if (!string.IsNullOrWhiteSpace(gene.resourceDescription))
+                    lines.Add(MakeLine("자원 설명: " + gene.resourceDescription, null, GeneTitle(gene)));
             }
 
             AddSection("외형 및 렌더링", lines);
@@ -865,6 +902,17 @@ namespace Lilly.CustomGene.UI
                 return;
             lines.Add(MakeLine(label, "이 효과를 선언한 유전자 수: " + matches.Count,
                 string.Join(", ", matches.Select(GeneTitle))));
+        }
+
+        private static string FormatTagFilter(TagFilter filter)
+        {
+            if (filter == null)
+                return "없음";
+            string mode = filter.whitelist ? "허용 목록" : "차단 목록";
+            string tags = filter.tags == null || filter.tags.Count == 0
+                ? "태그 없음"
+                : string.Join(", ", filter.tags);
+            return mode + ": " + tags;
         }
 
         private static string GeneTitle(GeneDef gene)
