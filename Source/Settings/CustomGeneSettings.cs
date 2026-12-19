@@ -12,6 +12,7 @@ namespace Lilly.CustomGene.Settings
         public List<string> SelectedRaceDefNames = new List<string>();
         public List<string> SelectedXenotypeDefNames = new List<string>();
         public List<string> CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };
+        public List<FixedPawnGeneSetting> FixedPawnGeneSettings = new List<FixedPawnGeneSetting>();
         private bool customXenotypeGenesInitialized = true;
         public List<GeneValueSetting> StatOffsets = new List<GeneValueSetting>();
         public List<GeneValueSetting> StatFactors = new List<GeneValueSetting>();
@@ -36,6 +37,7 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref SelectedRaceDefNames, "selectedRaceDefNames", LookMode.Value);
             Scribe_Collections.Look(ref SelectedXenotypeDefNames, "selectedXenotypeDefNames", LookMode.Value);
             Scribe_Collections.Look(ref CustomXenotypeGeneDefNames, "customXenotypeGeneDefNames", LookMode.Value);
+            Scribe_Collections.Look(ref FixedPawnGeneSettings, "fixedPawnGeneSettings", LookMode.Deep);
             Scribe_Values.Look(ref customXenotypeGenesInitialized, "customXenotypeGenesInitialized", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit && !customXenotypeGenesInitialized)
             {
@@ -73,6 +75,8 @@ namespace Lilly.CustomGene.Settings
                     .Distinct(StringComparer.Ordinal).ToList() ?? new List<string>()
                 : new List<string> { "LillyCustomGene" };
             customXenotypeGenesInitialized = true;
+            FixedPawnGeneSettings = source.FixedPawnGeneSettings?.Where(x => x != null)
+                .Select(x => x.Clone()).ToList() ?? new List<FixedPawnGeneSetting>();
             StatOffsets = CloneValues(source.StatOffsets);
             StatFactors = CloneValues(source.StatFactors);
             Aptitudes = CloneValues(source.Aptitudes);
@@ -95,6 +99,23 @@ namespace Lilly.CustomGene.Settings
             // after copying so newly available entries are appended with their normal defaults.
             definitionsDiscovered = false;
             EnsureDefaults();
+        }
+
+
+        public FixedPawnGeneSetting GetFixedPawnGeneSetting(string fixedPawnDefName, bool create)
+        {
+            if (string.IsNullOrWhiteSpace(fixedPawnDefName))
+                return null;
+
+            FixedPawnGeneSettings ??= new List<FixedPawnGeneSetting>();
+            FixedPawnGeneSetting setting = FixedPawnGeneSettings.FirstOrDefault(x =>
+                x != null && string.Equals(x.FixedPawnDefName, fixedPawnDefName, StringComparison.Ordinal));
+            if (setting == null && create)
+            {
+                setting = new FixedPawnGeneSetting(fixedPawnDefName);
+                FixedPawnGeneSettings.Add(setting);
+            }
+            return setting;
         }
 
         private static List<GeneValueSetting> CloneValues(List<GeneValueSetting> source)
@@ -149,6 +170,7 @@ namespace Lilly.CustomGene.Settings
                 customXenotypeGenesInitialized = true;
             }
             CustomXenotypeGeneDefNames ??= new List<string>();
+            FixedPawnGeneSettings ??= new List<FixedPawnGeneSetting>();
             StatOffsets ??= new List<GeneValueSetting>();
             StatFactors ??= new List<GeneValueSetting>();
             Aptitudes ??= new List<GeneValueSetting>();

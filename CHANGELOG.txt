@@ -1,3 +1,13 @@
+v1.7.81
+
+----------------------------------------
+
+1.7.81
+- Added an optional Fixed Pawn Generate editor that lists resolved FixedPawnDefs grouped by source mod and configures each pawn independently.
+- Added per-FixedPawnDef XenotypeDef override controls and searchable multi-selection of additional GeneDefs to add as xenogenes.
+- Added reflection-only Harmony hooks on FixedPawnUtility.ModifyRequest / ModifyPawn; Fixed Pawn Generate remains optional with no compile-time assembly dependency.
+- Included the new per-FixedPawnDef settings in ModSettings and full-configuration preset snapshots.
+
 v1.6.80
 
 ----------------------------------------

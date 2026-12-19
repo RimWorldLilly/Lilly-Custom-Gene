@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using Lilly.CustomGene.Gene;
+using Lilly.CustomGene.Compatibility;
 using Lilly.CustomGene.Settings;
 using Lilly.CustomGene.UI;
 using RimWorld;
@@ -34,7 +35,11 @@ namespace Lilly.CustomGene
                 harmonyPatched = true;
             }
 
-            LongEventHandler.ExecuteWhenFinished(GeneDefConfigurator.ApplyAll);
+            LongEventHandler.ExecuteWhenFinished(() =>
+            {
+                FixedPawnGenerateIntegration.TryInitialize();
+                GeneDefConfigurator.ApplyAll();
+            });
         }
 
         public override string SettingsCategory() => "Lilly Custom Gene";
@@ -44,7 +49,7 @@ namespace Lilly.CustomGene
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
 
-            float topHeight = 48f + 34f + 38f + 30f + 38f + 34f + 38f + 12f;
+            float topHeight = 48f + 34f + 38f + 30f + 38f + 34f + 38f + 38f + 12f;
             float bottomHeight = 76f;
             float requiredHeight = topHeight + bottomHeight;
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
@@ -129,6 +134,22 @@ namespace Lilly.CustomGene
             }
             TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 32f),
                 "LillyCustomXenotype에 포함할 유전자를 모드별로 선택합니다. 구성 변경은 새로 생성되는 해당 유전자형 폰부터 적용됩니다.");
+            y += 38f;
+
+            if (FixedPawnGenerateIntegration.IsAvailable)
+            {
+                int fixedPawnCount = FixedPawnGenerateIntegration.GetFixedPawnDefs().Count;
+                if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 32f),
+                    "Fixed Pawn Generate 개별 유전자 설정 (" + fixedPawnCount + "개)"))
+                    Find.WindowStack.Add(new FixedPawnGeneSettingsWindow(this));
+                TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 32f),
+                    "Fixed Pawn Generate의 각 FixedPawnDef마다 유전자형을 덮어쓰고, 추가 GeneDef를 Xenogene으로 부여합니다.");
+            }
+            else
+            {
+                Widgets.Label(new Rect(0f, y + 4f, viewRect.width, 28f),
+                    "Fixed Pawn Generate 모드가 로드되면 개별 고정 폰 유전자 설정을 사용할 수 있습니다.");
+            }
             y += 38f;
 
             if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 28f), "기존 폰에 즉시 반영"))
@@ -253,10 +274,15 @@ namespace Lilly.CustomGene
                 MessageTypeDefOf.TaskCompletion, false);
         }
 
-        public void SaveAndApply()
+        public void SaveSettingsOnly()
         {
             Settings.EnsureDefaults();
             WriteSettings();
+        }
+
+        public void SaveAndApply()
+        {
+            SaveSettingsOnly();
             GeneDefConfigurator.ApplyAll();
         }
     }

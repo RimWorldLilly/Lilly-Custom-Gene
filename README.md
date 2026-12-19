@@ -10,6 +10,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - The mood thought can be enabled/disabled and its base mood effect value can be edited without restarting.
 - Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
+- When Fixed Pawn Generate is loaded, open an optional per-FixedPawnDef editor to override that pawn's XenotypeDef and add selected GeneDefs as xenogenes. The integration is reflection-based and does not make Fixed Pawn Generate a hard dependency.
 - Select and persist the complete GeneDef list for LillyCustomXenotype in a searchable two-column window with source mods on the left and the selected mod's genes on the right. Gene rows are grouped under collapsible native GeneCategoryDef headers in the game's xenotype display order. Checkboxes appear before gene names, and clicking a gene name also toggles its checkbox. Search includes category names, and bulk select/clear applies to visible search results in the selected source scope. The selected composition is applied to the XenotypeDef for newly generated pawns; existing pawns are not retroactively changed.
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
@@ -34,7 +35,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 
 - RimWorld 1.7
 - Biotech is required for gene functionality.
-- Harmony 3.0 is used for the pawn-generation postfix. Build.bat checks for the dotnet CLI and lets the installed SDK select a compatible toolchain for the net10.0 target.
+- Harmony 3.0 is used for pawn-generation patches. Fixed Pawn Generate support is optional and is detected at runtime; no Fixed Pawn Generate assembly reference is required to build or run without it. Build.bat checks for the dotnet CLI and lets the installed SDK select a compatible toolchain for the net10.0 target.
 
 ## Build
 
@@ -72,3 +73,12 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 
 
 - Fixed the base-pawn stat preview to use RimWorld 1.7's exact `PawnGenerationRequest.developmentalStages` constructor parameter (not `allowedDevelopmentalStages`), while retaining the `DevelopmentalStage.Adult` value.
+
+
+## Fixed Pawn Generate integration
+
+- When Fixed Pawn Generate is loaded, the Mod Options page exposes a searchable editor for resolved (non-abstract) FixedPawnDef entries, grouped by source mod.
+- Each FixedPawnDef can optionally override its XenotypeDef, including explicitly clearing its original XenotypeDef/custom Xenotype assignment, and can select any loaded GeneDef to add as a xenogene.
+- Xenotype overrides are applied to Fixed Pawn Generate's PawnGenerationRequest after its own request setup. Additional genes are added after Fixed Pawn Generate's own ModifyPawn processing, preserving its native forcedGenes behavior.
+- Settings are stored by FixedPawnDef / GeneDef / XenotypeDef DefName and included in complete configuration presets. Abstract XML parent templates are not listed; their concrete inherited child defs are.
+- Changes affect newly generated Fixed Pawn Generate pawns. Already generated unique pawns may be returned from Fixed Pawn Generate's cache and are not regenerated automatically.

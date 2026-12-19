@@ -52,6 +52,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Settings/CustomGeneSettings.cs | ModSettings persistence, snapshot copying and dynamic Def/field discovery |
 | Source/Settings/GeneSettingsPresetManager.cs | Versioned Scribe XML preset save/load and preset name validation |
 | Source/Settings/GeneValueSetting.cs | Serializable numeric, toggle and Boolean field settings |
+| Source/Settings/FixedPawnGeneSetting.cs | Per-FixedPawnDef XenotypeDef override and selected extra GeneDef list, serialized by DefName |
+| Source/Compatibility/FixedPawnGenerateIntegration.cs | Optional reflection-only Fixed Pawn Generate detection and Harmony integration; no compile-time FPG reference |
+| Source/UI/FixedPawnGeneSettingsWindow.cs | Searchable per-FixedPawnDef editor grouped by source mod, with XenotypeDef override and extra GeneDef selection |
 | Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, target XenotypeDef integration, LillyCustomXenotype composition, mood ThoughtDef configuration and pawn application |
 | Source/Gene/ThoughtWorker_CustomGeneMood.cs | Enables/disables the custom gene's permanent mood thought from Mod Settings |
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
@@ -279,3 +282,13 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `PawnGenerationRequest` in RimWorld 1.7 uses the exact named argument `developmentalStages`; do not use `allowedDevelopmentalStages` or the removed `newborn` argument. Generate the preview pawn with `DevelopmentalStage.Adult`.
 - In this project, `Lilly.CustomGene.Gene` is also a namespace. Refer to the game's gene instance type explicitly as `Verse.Gene` in the preview window to avoid namespace/type resolution ambiguity.
 - `PawnDiscardDecideMode` is in `RimWorld.Planet`; import that namespace (or qualify the enum) when calling `Find.WorldPawns.PassToWorld`.
+
+
+## Optional Fixed Pawn Generate integration
+
+- Fixed Pawn Generate is optional. Do not add its assembly as a compile-time reference or add it as a required mod dependency. Detect `FixedPawnGenerate.FixedPawnDef` and `FixedPawnGenerate.FixedPawnUtility` by reflection after Def loading.
+- Enumerate only resolved entries from `DefDatabase<FixedPawnDef>.AllDefsListForReading`; abstract XML parent templates such as `PrecurePawnBase` are not included in that database. Inherited concrete child FixedPawnDefs are the editable targets.
+- Install Harmony postfixes dynamically on `FixedPawnUtility.ModifyRequest` and `FixedPawnUtility.ModifyPawn`. In the request postfix, use positional argument `__0` by ref and `__1` for the FixedPawnDef object. Apply an enabled XenotypeDef override to `PawnGenerationRequest.ForcedXenotype` and clear `ForcedCustomXenotype`; an empty saved XenotypeDefName explicitly clears both.
+- In the ModifyPawn postfix, use `__0` for Pawn and `__1` for FixedPawnDef. Add selected GeneDefs as xenogenes only after Fixed Pawn Generate's own processing, then match its forcedGenes behavior by setting other genes in the same endogene category to be overridden by the selected gene.
+- Persist selections by FixedPawnDef DefName, XenotypeDef DefName and GeneDef DefName in `CustomGeneSettings`. Deep-copy these entries in `CopyFrom` so full-configuration presets also include the optional FPG choices.
+- These settings affect newly generated FPG pawns. Do not claim that a cached unique pawn is regenerated after settings change; `FixedPawnUtility.ModifyRequest` can return the already cached pawn before generation.
