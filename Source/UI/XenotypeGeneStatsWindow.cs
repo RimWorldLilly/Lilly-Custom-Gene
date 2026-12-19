@@ -31,6 +31,7 @@ namespace Lilly.CustomGene.UI
         {
             public float Value;
             public readonly List<string> Sources = new List<string>();
+            public readonly List<string> SourceValues = new List<string>();
         }
 
         private sealed class CapacityAggregate
@@ -39,6 +40,7 @@ namespace Lilly.CustomGene.UI
             public float PostFactor = 1f;
             public readonly List<string> Sources = new List<string>();
             public readonly List<string> SpecialValues = new List<string>();
+            public readonly List<string> Components = new List<string>();
         }
 
         private sealed class ChemicalAggregate
@@ -201,13 +203,13 @@ namespace Lilly.CustomGene.UI
                 .OrderBy(x => x.Key.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase))
             {
                 lines.Add(MakeLine(pair.Key.LabelCap + " 가산: " + FormatSigned(pair.Value.Value),
-                    "여러 유전자의 statOffsets를 합산했습니다.\n" + Sources(pair.Value.Sources)));
+                    "여러 유전자의 statOffsets를 합산했습니다.\n" + SourcesAndValues(pair.Value)));
             }
             foreach (KeyValuePair<StatDef, NumericAggregate> pair in factors
                 .OrderBy(x => x.Key.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase))
             {
                 lines.Add(MakeLine(pair.Key.LabelCap + " 배율: " + FormatMultiplier(pair.Value.Value),
-                    "여러 유전자의 statFactors를 곱했습니다.\n" + Sources(pair.Value.Sources)));
+                    "여러 유전자의 statFactors를 곱했습니다.\n" + SourcesAndValues(pair.Value)));
             }
 
             foreach (GeneDef gene in genes)
@@ -300,7 +302,7 @@ namespace Lilly.CustomGene.UI
                 .OrderBy(x => x.Key.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase))
             {
                 lines.Insert(0, MakeLine(pair.Key.LabelCap + " 적성: " + FormatSigned(pair.Value.Value),
-                    "선택된 유전자들의 해당 기술 적성 수치를 합산했습니다.\n" + Sources(pair.Value.Sources)));
+                    "선택된 유전자들의 해당 기술 적성 수치를 합산했습니다.\n" + SourcesAndValues(pair.Value)));
             }
 
             AddSection("기술 적성 및 작업", lines);
@@ -329,6 +331,9 @@ namespace Lilly.CustomGene.UI
                     aggregate.Offset += modifier.offset;
                     aggregate.PostFactor *= modifier.postFactor;
                     aggregate.Sources.Add(GeneTitle(gene));
+                    aggregate.Components.Add(GeneTitle(gene) + ": offset "
+                        + FormatSigned(modifier.offset * 100f) + "%, postFactor "
+                        + FormatMultiplier(modifier.postFactor));
 
                     if (!Mathf.Approximately(modifier.setMax, 999f))
                         aggregate.SpecialValues.Add(GeneTitle(gene) + ": 최대값 " + FormatPercent(modifier.setMax));
@@ -357,6 +362,8 @@ namespace Lilly.CustomGene.UI
                     continue;
 
                 string details = Sources(pair.Value.Sources);
+                if (pair.Value.Components.Count > 0)
+                    details += "\n" + string.Join("\n", pair.Value.Components);
                 if (pair.Value.SpecialValues.Count > 0)
                     details += "\n" + string.Join("\n", pair.Value.SpecialValues);
                 lines.Add(MakeLine(pair.Key.GetLabelFor() + ": " + string.Join(" / ", parts), details));
@@ -383,7 +390,7 @@ namespace Lilly.CustomGene.UI
             List<EffectLine> lines = factors
                 .OrderBy(x => x.Key.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
                 .Select(pair => MakeLine(pair.Key.LabelCap + ": " + FormatMultiplier(pair.Value.Value),
-                    "같은 피해 유형에 적용되는 유전자 배율을 곱했습니다.\n" + Sources(pair.Value.Sources)))
+                    "같은 피해 유형에 적용되는 유전자 배율을 곱했습니다.\n" + SourcesAndValues(pair.Value)))
                 .ToList();
             AddSection("피해 유형별 배율", lines);
         }
@@ -937,6 +944,7 @@ namespace Lilly.CustomGene.UI
             else
                 aggregate.Value += value;
             aggregate.Sources.Add(GeneTitle(source));
+            aggregate.SourceValues.Add(GeneTitle(source) + ": " + FormatNumber(value));
         }
 
         private static void AddDefSources<TDef>(Dictionary<TDef, List<string>> target,
@@ -994,6 +1002,13 @@ namespace Lilly.CustomGene.UI
             if (gene == null)
                 return "알 수 없는 유전자";
             return (gene.label ?? gene.defName) + " [" + gene.defName + "]";
+        }
+
+        private static string SourcesAndValues(NumericAggregate aggregate)
+        {
+            if (aggregate == null)
+                return string.Empty;
+            return "유전자별 원시 값:\n" + string.Join("\n", aggregate.SourceValues);
         }
 
         private static string Sources(IEnumerable<string> sources)
