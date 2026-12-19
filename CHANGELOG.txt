@@ -1,11 +1,11 @@
-v1.10.112
+v1.10.116
 
 ----------------------------------------
 
-1.10.112
-- Added per-gene biostatCpx, biostatMet and biostatArc values to the LillyCustomXenotype composition list.
-- Added selected-gene biostat totals after the selected count in the global status row and each gene-category header.
-- Clarified the Korean display label and restored the correct historical CHANGELOG version boundaries.
+1.10.116
+- Kept per-gene biostatCpx, biostatMet and biostatArc values visible in the LillyCustomXenotype gene rows.
+- Moved aggregate biostat totals to the top status row, immediately after the global selected-gene count. Category headers now show only selected/total counts.
+- The top aggregate sums include all selected, loaded GeneDefs regardless of current search or source-mod filter.
 
 ----------------------------------------
 
