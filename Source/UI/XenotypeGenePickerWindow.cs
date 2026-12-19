@@ -14,9 +14,9 @@ namespace Lilly.CustomGene.UI
     public sealed class XenotypeGenePickerWindow : Window
     {
         private const string AllModsKey = "*";
-        private const float ModRowHeight = 29f;
+        private const float ModRowHeight = 32f;
         private const float GeneRowHeight = 25f;
-        private const float GeneCategoryHeaderHeight = 28f;
+        private const float GeneCategoryHeaderHeight = 34f;
 
         private readonly LillyCustomGeneMod mod;
         private Vector2 modScrollPosition;
@@ -206,7 +206,7 @@ namespace Lilly.CustomGene.UI
             if (isSelected)
                 Widgets.DrawBoxSolid(accent, ModAccent);
             string countText = " (" + selectedCount + "/" + totalCount + ")";
-            Widgets.Label(row.ContractedBy(7f), label + countText);
+            Widgets.Label(new Rect(row.x + 7f, row.y + 1f, Mathf.Max(0f, row.width - 14f), row.height - 2f), label + countText);
             TooltipHandler.TipRegion(row, tooltip);
         }
 
@@ -266,7 +266,9 @@ namespace Lilly.CustomGene.UI
                     Rect headerRect = new Rect(0f, y, viewRect.width, GeneCategoryHeaderHeight - 2f);
                     Widgets.DrawBoxSolid(headerRect, new Color(0.13f, 0.25f, 0.31f, 0.96f));
                     string marker = collapsed ? "▶" : "▼";
-                    Widgets.Label(headerRect.ContractedBy(7f), marker + "  " + group.Label
+                    Widgets.Label(new Rect(headerRect.x + 7f, headerRect.y + 1f,
+                        Mathf.Max(0f, headerRect.width - 14f), headerRect.height - 2f),
+                        marker + "  " + group.Label
                         + "  (선택 " + selectedCount + "/" + group.Genes.Count + ")");
                     if (Widgets.ButtonInvisible(headerRect))
                     {

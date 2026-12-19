@@ -238,6 +238,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - After a preset load, clear that category's numeric edit buffers before calling `LillyCustomGeneMod.SaveAndApply()` so stale text-field buffers cannot overwrite loaded values on the next GUI frame.
 - The existing full-configuration preset behavior and file format remain unchanged.
 
+## LillyCustomXenotype blue header text sizing
+
+- Keep the source-mod selected row height at 32 px and gene-category blue header height at 34 px. The category blue background is drawn inside the full allocated header height.
+- Do not use `Rect.ContractedBy(7f)` for the text label vertically: it reduces a 32 px row to an approximately 18 px label box and clips glyphs. In both `DrawModRow` and the gene-category header, inset the label horizontally only and preserve almost the full row height.
+- When changing either header height, keep the mod list row layout/content height and gene-category scroll content height driven by the same constants so scrolling and hit areas stay aligned.
+
 ## LillyCustomXenotype gene picker checkbox placement
 
 - In `XenotypeGenePickerWindow.DrawGeneList`, every gene row places its checkbox at the far left and the gene label to its right. Use `Widgets.Checkbox` at `row.x + 2f`, then place the label from `row.x + 32f` onward.

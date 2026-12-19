@@ -1,3 +1,13 @@
+v1.10.136
+
+----------------------------------------
+
+1.10.136
+- Fixed clipped text in the blue source-mod selection rows and blue GeneCategoryDef headers of the LillyCustomXenotype composer.
+- Increased header row heights and changed label rectangles to use horizontal-only padding, preserving the full vertical text area.
+
+----------------------------------------
+
 v1.10.135
 
 ----------------------------------------
