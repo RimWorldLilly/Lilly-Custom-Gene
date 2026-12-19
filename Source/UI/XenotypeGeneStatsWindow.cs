@@ -57,7 +57,7 @@ namespace Lilly.CustomGene.UI
         private int unavailableGeneCount;
 
         private const float SectionHeaderHeight = 27f;
-        private const float EntryHeight = 29f;
+        private const float EntryHeight = 36f;
 
         public XenotypeGeneStatsWindow(LillyCustomGeneMod mod)
         {
@@ -345,14 +345,15 @@ namespace Lilly.CustomGene.UI
                     parts.Add("가산 " + FormatSigned(pair.Value.Offset * 100f) + "%");
                 if (!Mathf.Approximately(pair.Value.PostFactor, 1f))
                     parts.Add("배율 " + FormatMultiplier(pair.Value.PostFactor));
-                if (parts.Count == 0 && pair.Value.SpecialValues.Count == 0)
+                if (pair.Value.SpecialValues.Count > 0)
+                    parts.Add("추가 최대값·곡선 설정 " + pair.Value.SpecialValues.Count + "개");
+                if (parts.Count == 0)
                     continue;
 
                 string details = Sources(pair.Value.Sources);
                 if (pair.Value.SpecialValues.Count > 0)
                     details += "\n" + string.Join("\n", pair.Value.SpecialValues);
-                lines.Add(MakeLine(pair.Key.GetLabelFor() + ": "
-                    + (parts.Count > 0 ? string.Join(" / ", parts) : "별도 최대값·곡선 설정"), details));
+                lines.Add(MakeLine(pair.Key.GetLabelFor() + ": " + string.Join(" / ", parts), details));
             }
 
             AddSection("신체 능력 및 기능", lines);
@@ -767,6 +768,12 @@ namespace Lilly.CustomGene.UI
                         + (gene.description ?? string.Empty),
                         GeneTitle(gene)));
                 }
+
+                string fullDescription = gene.DescriptionFull;
+                if (!string.IsNullOrWhiteSpace(fullDescription))
+                    lines.Add(MakeLine(GeneTitle(gene) + " - 게임 내 전체 효과 설명 (마우스 오버)",
+                        fullDescription,
+                        "RimWorld GeneDef.DescriptionFull에 의해 생성된 원본 설명입니다. 특수 효과가 집계 결과와 다르게 보일 때 교차 확인할 수 있습니다."));
             }
 
             AddSection("조건부 및 모드 전용 효과", lines);
