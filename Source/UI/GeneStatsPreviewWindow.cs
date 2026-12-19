@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 
@@ -240,7 +241,7 @@ namespace Lilly.CustomGene.UI
                     PawnGenerationContext.NonPlayer,
                     -1,
                     forceGenerateNewPawn: true,
-                    newborn: false,
+                    allowedDevelopmentalStages: DevelopmentalStage.Adult,
                     allowDead: false,
                     allowDowned: false,
                     canGeneratePawnRelations: false,
@@ -301,7 +302,7 @@ namespace Lilly.CustomGene.UI
             if (pawn?.genes == null)
                 return;
 
-            foreach (Gene gene in pawn.genes.GenesListForReading.ToList())
+            foreach (Verse.Gene gene in pawn.genes.GenesListForReading.ToList())
                 pawn.genes.RemoveGene(gene);
         }
 

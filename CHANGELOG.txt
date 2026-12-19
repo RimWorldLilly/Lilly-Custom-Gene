@@ -1,3 +1,12 @@
+v1.6.79
+
+----------------------------------------
+
+1.6.79
+- Fixed RimWorld 1.7 PawnGenerationRequest usage by replacing the removed 'newborn' argument with the Adult developmental-stage option.
+- Qualified gene instances as Verse.Gene to avoid the Lilly.CustomGene.Gene namespace collision.
+- Imported RimWorld.Planet for PawnDiscardDecideMode used to clean up the temporary preview pawn.
+
 v1.6.78
 
 ----------------------------------------

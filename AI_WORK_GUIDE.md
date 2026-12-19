@@ -272,3 +272,10 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `DrawModSelector` renders one checkbox per listed provider mod, plus '모드 전체 선택' and '모드 전체 해제' buttons. The initial selection is Core when present, otherwise the first alphabetical provider; an intentionally empty selection must remain empty.
 - The right pane must combine entries from all checked providers. Its existing item-level search, All/Selected/Unselected filter, and '검색 항목 선택/해제' bulk actions operate only on that combined checked-mod scope.
 - Selecting or clearing source mods resets the entry scroll for that category. The source-mod scroll remains independent.
+
+
+## RimWorld 1.7 preview pawn generation API fixes
+
+- `PawnGenerationRequest` in RimWorld 1.7 uses `allowedDevelopmentalStages` rather than the older `newborn` named argument. Generate the preview pawn with `DevelopmentalStage.Adult`.
+- In this project, `Lilly.CustomGene.Gene` is also a namespace. Refer to the game's gene instance type explicitly as `Verse.Gene` in the preview window to avoid namespace/type resolution ambiguity.
+- `PawnDiscardDecideMode` is in `RimWorld.Planet`; import that namespace (or qualify the enum) when calling `Find.WorldPawns.PassToWorld`.
