@@ -331,9 +331,8 @@ namespace Lilly.CustomGene.Compatibility
             if (pawn?.genes == null || string.IsNullOrWhiteSpace(customName))
                 return false;
 
-            PropertyInfo customListProperty = AccessTools.Property(
-                typeof(CharacterCardUtility), "CustomXenotypesForReading");
-            IEnumerable customXenotypes = customListProperty?.GetValue(null) as IEnumerable;
+            IEnumerable customXenotypes = GetStaticMemberValue(
+                typeof(CharacterCardUtility), "CustomXenotypesForReading") as IEnumerable;
             if (customXenotypes == null)
                 return false;
 
@@ -367,11 +366,10 @@ namespace Lilly.CustomGene.Compatibility
             // Resolve all required members before clearing the current xenogenes.
             setXenotypeDirect.Invoke(pawn.genes, new object[] { null });
             clearXenogenes.Invoke(pawn.genes, null);
-            foreach (GeneDef geneDef in customGenes)
-                pawn.genes.AddGene(geneDef, !inheritable);
-
             xenotypeNameField.SetValue(pawn.genes, customName);
             iconDefField.SetValue(pawn.genes, iconDef);
+            foreach (GeneDef geneDef in customGenes)
+                pawn.genes.AddGene(geneDef, !inheritable);
             return true;
         }
 
@@ -394,6 +392,19 @@ namespace Lilly.CustomGene.Compatibility
             AccessTools.Field(typeof(Pawn_GeneTracker), "xenotypeName")?.SetValue(pawn.genes, null);
             AccessTools.Field(typeof(Pawn_GeneTracker), "iconDef")?.SetValue(pawn.genes, null);
             return true;
+        }
+
+        private static object GetStaticMemberValue(Type type, string memberName)
+        {
+            if (type == null)
+                return null;
+
+            FieldInfo field = AccessTools.Field(type, memberName);
+            if (field != null && field.IsStatic)
+                return field.GetValue(null);
+
+            PropertyInfo property = AccessTools.Property(type, memberName);
+            return property?.GetValue(null);
         }
 
         private static object GetMemberValue(object instance, string memberName)

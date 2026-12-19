@@ -1,3 +1,11 @@
+v1.10.89
+
+----------------------------------------
+
+1.10.89
+- Hardened custom xenotype registry lookup to support either a static field or property on CharacterCardUtility.
+- Set custom xenotype identity metadata before rebuilding its genes, and corrected the AI handoff note to describe the four-pane editor.
+
 v1.10.88
 
 ----------------------------------------
