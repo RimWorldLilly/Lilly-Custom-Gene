@@ -95,7 +95,13 @@ namespace Lilly.CustomGene.UI
             mod.Settings.EnsureDefaults();
             settingsChanged = false;
 
-            Widgets.Label(new Rect(rect.x, rect.y, Mathf.Max(80f, rect.width - 112f), 24f), "커스텀 유전자 효과");
+            Widgets.Label(new Rect(rect.x, rect.y, Mathf.Max(80f, rect.width - 224f), 24f), "커스텀 유전자 효과");
+            Rect previewButtonRect = new Rect(rect.xMax - 218f, rect.y, 106f, 24f);
+            if (Widgets.ButtonText(previewButtonRect, "통계 미리보기"))
+                Find.WindowStack.Add(new GeneStatsPreviewWindow());
+            TooltipHandler.TipRegion(previewButtonRect,
+                "현재 맵이나 정착민을 사용하지 않고, 유전자·특성·배경·장비·부상을 제거한 기본 가상 인간형 폰으로 통계를 비교합니다.");
+
             if (Widgets.ButtonText(new Rect(rect.xMax - 106f, rect.y, 106f, 24f), "스탯 초기화"))
                 mod.ConfirmEffectSettingsReset();
             float y = rect.y + 26f;

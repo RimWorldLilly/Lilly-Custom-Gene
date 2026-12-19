@@ -51,3 +51,12 @@ Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and
 User presets are stored in `Config/Lilly Custom Gene/Presets`. Full-configuration presets are stored at the root and include targets plus all settings. Each effect subwindow has an independent preset folder under `Subwindows`, and loading one changes only that category. Saving an existing name overwrites that preset.
 
 See AI_WORK_GUIDE.md for implementation details and handoff notes.
+
+
+## Base pawn stat preview
+
+- The gene-effect editor includes a '통계 미리보기' window for comparing a normalized base human pawn with the current LillyCustomGene stat effects.
+- The preview creates a temporary 30-year-old male humanlike pawn without using any pawn from the current map or colony. It clears generated genes, traits, backstories, skills, apparel, equipment, inventory and health conditions; all skills are reset to level 0 with no passion.
+- The baseline is measured while the temporary pawn has no genes. The currently configured LillyCustomGene is then copied into a temporary GeneDef instance and attached only to that preview pawn to calculate the projected result. The game's registered GeneDef and real pawns are not modified by the preview.
+- The preview currently reports configured StatDef offsets/factors and PawnCapacityDef changes, grouped by native stat category. Other gene-effect types are not included in this first version.
+- The temporary pawn is not placed on a map. It is destroyed and removed from WorldPawns when the preview window closes. Recalculation uses a fixed random seed and does not consume the game's random sequence.

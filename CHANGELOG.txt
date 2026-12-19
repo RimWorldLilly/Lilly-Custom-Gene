@@ -1,3 +1,13 @@
+v1.5.74
+
+----------------------------------------
+
+1.5.74
+- Added a virtual base-human stat preview beside the gene-effect editor controls.
+- Generates a fixed-seed 30-year-old male human pawn, then removes all genes, traits, backstories, skills, gear and health conditions for the gene-free baseline.
+- Compares StatDef offsets/factors and PawnCapacityDef values after attaching a deep-copied temporary GeneDef only to the preview pawn.
+- Refreshes when the configured effect signature changes and cleans up the temporary pawn when the preview window closes.
+
 v1.4.73
 
 ----------------------------------------

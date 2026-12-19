@@ -245,3 +245,13 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Search must also match `GeneCategoryDef.LabelCap` and its DefName, so a category search reveals all genes within that category.
 - Preserve the gene row checkbox at the left (row.x + 2), label from row.x + 32, and label click-to-toggle behavior. Keep per-gene tooltips, selected DefName synchronization, per-change SaveAndApply and the existing mod filter / bulk controls.
 - The right pane displays group headers for either `모든 모드` or the selected provider mod. Category headers do not change the left source-mod grouping.
+
+## Base human pawn stat preview
+
+- The gene-effect editor header opens `GeneStatsPreviewWindow` through the '통계 미리보기' button.
+- The preview is independent of map pawns and colony state. It generates a temporary human Colonist-kind pawn with `PawnGenerationRequest` and fixed 30-year-old male settings, using a fixed `Rand.PushState` seed so the game's random sequence is restored after generation.
+- Normalize the generated pawn before taking baseline values: remove every generated gene (including any added by pawn-generation patches), clear traits and backstories, reset every skill to level 0 / no passion, reset health, and destroy apparel, equipment and inventory. No map is used.
+- Measure baseline StatDef values and PawnCapacityDef levels while the preview pawn has zero genes. Clone the current global `LillyCustomGene` with `MemberwiseClone`, deep-copy the mutable effect lists, and attach only that clone to the temporary pawn for the projected values. Never mutate the registered GeneDef to calculate the preview.
+- The first preview version covers the GeneDef's configured `statOffsets`, `statFactors`, and `capMods` only. Stats are grouped with native `StatCategoryDef` labels and display order. Do not imply that abilities, needs, traits, hediff immunity, aptitudes, mood effects, or other effect types are reflected yet.
+- The preview window compares the current GeneDef effect signature on draw and recomputes when it changes; the manual refresh button forces a recalculation. Closing the window destroys the temporary pawn and removes it from WorldPawns if pawn destruction registered it there.
+- Keep all temporary generation, cloned definitions and pawn references isolated from real pawns and DefDatabase. Do not add the preview pawn to a map or save it.
