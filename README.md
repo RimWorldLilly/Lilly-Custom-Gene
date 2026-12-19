@@ -10,7 +10,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - The mood thought can be enabled/disabled and its base mood effect value can be edited without restarting.
 - Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
-- When Fixed Pawn Generate is loaded, open an optional per-FixedPawnDef editor to override that pawn's XenotypeDef and add selected GeneDefs as xenogenes. The integration is reflection-based and does not make Fixed Pawn Generate a hard dependency.
+- When Fixed Pawn Generate is loaded, open an optional per-FixedPawnDef editor to select additional GeneDefs as xenogenes and choose a XenotypeDef from a dedicated fourth pane. The xenotype pane includes '변경 안함' to preserve the original FixedPawnDef xenotype/custom xenotype. The integration is reflection-based and does not make Fixed Pawn Generate a hard dependency.
 - Select and persist the complete GeneDef list for LillyCustomXenotype in a searchable two-column window with source mods on the left and the selected mod's genes on the right. Gene rows are grouped under collapsible native GeneCategoryDef headers in the game's xenotype display order. Checkboxes appear before gene names, and clicking a gene name also toggles its checkbox. Search includes category names, and bulk select/clear applies to visible search results in the selected source scope. The selected composition is applied to the XenotypeDef for newly generated pawns; existing pawns are not retroactively changed.
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
@@ -77,8 +77,8 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 
 ## Fixed Pawn Generate integration
 
-- When Fixed Pawn Generate is loaded, the Mod Options page exposes a three-column editor for resolved (non-abstract) FixedPawnDef entries. The left column groups FixedPawnDefs by source mod and lets each mod header collapse/expand; the middle column lists GeneDef source mods and includes an '전체 모드 표시' entry; the right column shows the checkable genes for the selected source scope.
-- Each FixedPawnDef retains its independent XenotypeDef override controls and searchable multi-selection of additional GeneDefs to add as xenogenes. The existing XenotypeDef override UI and behavior are unchanged by the three-column layout update.
+- When Fixed Pawn Generate is loaded, the Mod Options page exposes a four-column editor for resolved (non-abstract) FixedPawnDef entries: collapsible FixedPawnDef source-mod groups; GeneDef source mods with an '전체 모드 표시' entry; the selected source's GeneDef checklist; and a dedicated XenotypeDef selector. The xenotype selector includes '변경 안함', which disables the override and preserves the original FixedPawnDef xenotype/custom xenotype.
+- Each FixedPawnDef retains independent searchable multi-selection of additional GeneDefs to add as xenogenes and an independent XenotypeDef selection. Selecting a XenotypeDef replaces the original xenotype; selecting '변경 안함' restores the original FixedPawnDef behavior.
 - The middle column's '전체 모드 표시' shows genes from every loaded provider, grouped by source-mod headers in the right pane. Search-result select/clear and individual checkboxes affect only the visible source scope; each FixedPawnDef retains its own selected GeneDef list.
 - Xenotype overrides are applied to Fixed Pawn Generate's PawnGenerationRequest after its own request setup. Extra genes are applied after Fixed Pawn Generate's own forcedGenes processing.
 - Settings are stored by FixedPawnDef / GeneDef / XenotypeDef DefName and included in complete configuration presets. Abstract XML parent templates such as `PrecurePawnBase` are not listed; their concrete inherited child defs are.

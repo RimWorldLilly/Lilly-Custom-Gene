@@ -1,3 +1,12 @@
+v1.9.86
+
+----------------------------------------
+
+1.9.86
+- Expanded the Fixed Pawn Generate editor to four vertical panes: FixedPawnDef list, GeneDef source-mod list, GeneDef checklist, and a dedicated XenotypeDef selector.
+- Added a searchable, independently scrollable XenotypeDef pane with a '변경 안함' option that restores the original FixedPawnDef xenotype/custom xenotype behavior.
+- Kept additional GeneDef selection and XenotypeDef replacement independent for each FixedPawnDef.
+
 v1.8.85
 
 ----------------------------------------

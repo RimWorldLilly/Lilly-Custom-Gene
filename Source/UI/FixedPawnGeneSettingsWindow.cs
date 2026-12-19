@@ -39,9 +39,11 @@ namespace Lilly.CustomGene.UI
         private string pawnSearch = "";
         private string modSearch = "";
         private string geneSearch = "";
+        private string xenotypeSearch = "";
         private Vector2 pawnScrollPosition;
         private Vector2 modScrollPosition;
         private Vector2 geneScrollPosition;
+        private Vector2 xenotypeScrollPosition;
 
         public FixedPawnGeneSettingsWindow(LillyCustomGeneMod mod)
         {
@@ -86,23 +88,26 @@ namespace Lilly.CustomGene.UI
             Widgets.Label(new Rect(area.x, area.y, area.width, 25f),
                 "Fixed Pawn Generate 개별 폰 유전자 설정");
             Widgets.Label(new Rect(area.x, area.y + 24f, area.width, 34f),
-                "좌측에서 고정 폰을 선택하고, 가운데에서 유전자 모드를 선택하면 우측에 해당 모드의 유전자가 표시됩니다.");
+                "폰 선택 → 유전자 모드 → 추가 유전자 체크 → 유전자형 선택 순서로 설정합니다.");
 
             float contentY = area.y + 61f;
             float contentHeight = area.height - 105f;
-            const float gap = 8f;
-            float usableWidth = area.width - gap * 2f;
-            float leftWidth = usableWidth * 0.30f;
-            float middleWidth = usableWidth * 0.22f;
-            float rightWidth = usableWidth - leftWidth - middleWidth;
+            const float gap = 7f;
+            float usableWidth = area.width - gap * 3f;
+            float leftWidth = usableWidth * 0.25f;
+            float modWidth = usableWidth * 0.17f;
+            float geneWidth = usableWidth * 0.34f;
+            float xenotypeWidth = usableWidth - leftWidth - modWidth - geneWidth;
 
             Rect leftRect = new Rect(area.x, contentY, leftWidth, contentHeight);
-            Rect middleRect = new Rect(leftRect.xMax + gap, contentY, middleWidth, contentHeight);
-            Rect rightRect = new Rect(middleRect.xMax + gap, contentY, rightWidth, contentHeight);
+            Rect modRect = new Rect(leftRect.xMax + gap, contentY, modWidth, contentHeight);
+            Rect geneRect = new Rect(modRect.xMax + gap, contentY, geneWidth, contentHeight);
+            Rect xenotypeRect = new Rect(geneRect.xMax + gap, contentY, xenotypeWidth, contentHeight);
 
             DrawFixedPawnSelector(leftRect);
-            DrawGeneModSelector(middleRect);
-            DrawSelectedPawnSettings(rightRect);
+            DrawGeneModSelector(modRect);
+            DrawGeneChecklist(geneRect);
+            DrawXenotypeSelector(xenotypeRect);
 
             Widgets.Label(new Rect(area.x, area.yMax - 34f, area.width, 26f),
                 "주의: 이미 생성되어 Fixed Pawn Generate가 보관 중인 고유 폰은 자동 재생성되지 않습니다. 변경 사항은 다음 생성부터 반영됩니다.");
@@ -240,13 +245,7 @@ namespace Lilly.CustomGene.UI
             string countText = selectedCount > 0
                 ? " (" + selectedCount + "/" + totalCount + ")"
                 : " (" + totalCount + ")";
-            Widgets.Label(new Rect(row.x + 7f, row.y + 1f,
-                row.width - 12f, row.height - 2f), label + countText);
-            TooltipHandler.TipRegion(row, label + "\nPackageId: " + modKey
-                + "\n유전자 " + totalCount + "개 / 현재 폰 선택 " + selectedCount + "개");
-        }
-
-        private void DrawSelectedPawnSettings(Rect rect)
+            Widgets.Label(ne        private void DrawGeneChecklist(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, PaneBackground);
             Rect inner = rect.ContractedBy(8f);
@@ -260,93 +259,24 @@ namespace Lilly.CustomGene.UI
 
             FixedPawnGeneSetting setting = mod.Settings.GetFixedPawnGeneSetting(
                 selectedFixedPawnDef.defName, false);
-            XenotypeDef originalXenotype = FixedPawnGenerateIntegration.GetOriginalXenotype(selectedFixedPawnDef);
-            string originalCustomXenotype = FixedPawnGenerateIntegration.GetOriginalCustomXenotypeName(selectedFixedPawnDef);
-            PawnKindDef pawnKind = FixedPawnGenerateIntegration.GetPawnKind(selectedFixedPawnDef);
-
-            Widgets.Label(new Rect(inner.x, inner.y, inner.width, 27f),
-                selectedFixedPawnDef.defName);
-            Widgets.Label(new Rect(inner.x, inner.y + 25f, inner.width, 24f),
-                "PawnKind: " + (pawnKind?.defName ?? "미지정")
-                + "    |    모드: " + GetModLabel(selectedFixedPawnDef));
-
-            float y = inner.y + 54f;
-            Widgets.DrawLineHorizontal(inner.x, y, inner.width);
-            y += 8f;
-
-            bool useXenotypeOverride = setting?.OverrideXenotype ?? false;
-            bool previousOverride = useXenotypeOverride;
-            Widgets.CheckboxLabeled(new Rect(inner.x, y, inner.width, 27f),
-                "이 FixedPawnDef의 유전자형 덮어쓰기", ref useXenotypeOverride);
-            if (useXenotypeOverride != previousOverride)
-            {
-                FixedPawnGeneSetting changed = mod.Settings.GetFixedPawnGeneSetting(
-                    selectedFixedPawnDef.defName, true);
-                changed.OverrideXenotype = useXenotypeOverride;
-                if (useXenotypeOverride && changed.XenotypeDefName == null)
-                    changed.XenotypeDefName = originalXenotype?.defName ?? "";
-                mod.SaveSettingsOnly();
-            }
-            y += 29f;
-
-            string selectedXenotypeName = setting?.XenotypeDefName;
-            string selectedXenotypeLabel = string.IsNullOrWhiteSpace(selectedXenotypeName)
-                ? "없음 (FixedPawnDef의 기존 유전자형/커스텀 유전자형 해제)"
-                : DefDatabase<XenotypeDef>.GetNamedSilentFail(selectedXenotypeName)?.LabelCap.ToString()
-                    ?? selectedXenotypeName;
-
-            Rect xenotypeButton = new Rect(inner.x, y, inner.width, 28f);
-            if (Widgets.ButtonText(xenotypeButton,
-                useXenotypeOverride
-                    ? "유전자형 선택: " + selectedXenotypeLabel
-                    : "유전자형: 원본 Def 설정 사용"))
-            {
-                if (useXenotypeOverride)
-                    OpenXenotypeMenu();
-                else
-                    Messages.Message("먼저 '유전자형 덮어쓰기'를 체크하세요.",
-                        MessageTypeDefOf.RejectInput, false);
-            }
-            TooltipHandler.TipRegion(xenotypeButton,
-                "덮어쓰기를 켜면 FixedPawnDef의 xenotype 및 customXenotype보다 이 선택이 우선합니다.");
-            y += 32f;
-
-            if (!useXenotypeOverride)
-            {
-                string originalLabel = originalXenotype?.LabelCap.ToString()
-                    ?? (string.IsNullOrWhiteSpace(originalCustomXenotype)
-                        ? "지정되지 않음"
-                        : "커스텀: " + originalCustomXenotype);
-                Widgets.Label(new Rect(inner.x + 4f, y, inner.width - 8f, 22f),
-                    "원본 Def 유전자형: " + originalLabel);
-            }
-            else if (!ModsConfig.BiotechActive)
-            {
-                Widgets.Label(new Rect(inner.x + 4f, y, inner.width - 8f, 22f),
-                    "유전자형 설정을 적용하려면 Biotech DLC가 필요합니다.");
-            }
-            y += 25f;
-
-            Widgets.DrawLineHorizontal(inner.x, y, inner.width);
-            y += 7f;
-
             int selectedGeneCount = setting?.GeneDefNames?.Count(name =>
                 DefDatabase<GeneDef>.GetNamedSilentFail(name) != null) ?? 0;
             string sourceName = selectedGeneModKey == AllModsKey
                 ? "전체 모드 표시"
                 : geneModSources.FirstOrDefault(x => x.Key == selectedGeneModKey)?.Label ?? "선택 모드";
-            Widgets.Label(new Rect(inner.x, y, inner.width, 24f),
-                "추가 유전자 (Xenogene으로 부여)  |  " + sourceName
-                + "  |  전체 선택 " + selectedGeneCount + "개");
-            y += 25f;
+            Widgets.Label(new Rect(inner.x, inner.y, inner.width, 24f),
+                "추가 유전자 (Xenogene)  |  " + sourceName);
+            Widgets.Label(new Rect(inner.x, inner.y + 22f, inner.width, 20f),
+                "현재 선택 " + selectedGeneCount + "개");
 
             if (!ModsConfig.BiotechActive)
             {
-                Widgets.Label(new Rect(inner.x, y, inner.width, 40f),
+                Widgets.Label(new Rect(inner.x, inner.y + 50f, inner.width, 40f),
                     "추가 유전자 설정에는 Biotech DLC가 필요합니다.");
                 return;
             }
 
+            float y = inner.y + 45f;
             Rect searchRect = new Rect(inner.x, y, inner.width, 25f);
             geneSearch = Widgets.TextField(searchRect, geneSearch);
             TooltipHandler.TipRegion(searchRect, "유전자 이름, DefName, 설명, 모드 이름 또는 PackageId 검색");
@@ -401,6 +331,112 @@ namespace Lilly.CustomGene.UI
                     geneY += ModHeaderHeight;
                     foreach (GeneDef gene in group)
                         DrawGeneCheckboxRow(gene, geneViewRect.width, ref geneY);
+                }
+            }
+            else
+            {
+                foreach (GeneDef gene in visibleGenes)
+                    DrawGeneCheckboxRow(gene, geneViewRect.width, ref geneY);
+            }
+
+            Widgets.EndScrollView();
+        }
+
+        private void DrawXenotypeSelector(Rect rect)
+        {
+            Widgets.DrawBoxSolid(rect, PaneBackground);
+            Rect inner = rect.ContractedBy(7f);
+
+            Widgets.Label(new Rect(inner.x, inner.y, inner.width, 23f),
+                "유전자형 선택 (" + xenotypeDefs.Count + ")");
+            Rect searchRect = new Rect(inner.x, inner.y + 25f, inner.width, 25f);
+            xenotypeSearch = Widgets.TextField(searchRect, xenotypeSearch);
+            TooltipHandler.TipRegion(searchRect, "유전자형 이름, DefName 또는 모드 이름 검색");
+
+            if (selectedFixedPawnDef == null)
+            {
+                Widgets.Label(new Rect(inner.x, inner.y + 58f, inner.width, 40f),
+                    "먼저 좌측에서 FixedPawnDef를 선택하세요.");
+                return;
+            }
+
+            FixedPawnGeneSetting setting = mod.Settings.GetFixedPawnGeneSetting(
+                selectedFixedPawnDef.defName, false);
+            bool isOverride = setting?.OverrideXenotype ?? false;
+            string selectedName = setting?.XenotypeDefName ?? "";
+            string currentLabel = isOverride
+                ? (string.IsNullOrWhiteSpace(selectedName)
+                    ? "유전자형 없음"
+                    : DefDatabase<XenotypeDef>.GetNamedSilentFail(selectedName)?.LabelCap.ToString() ?? selectedName)
+                : "변경 안함 (원본 Def 설정 사용)";
+            Widgets.Label(new Rect(inner.x, inner.y + 53f, inner.width, 38f),
+                "현재 선택: " + currentLabel);
+
+            List<XenotypeDef> visible = xenotypeDefs
+                .Where(MatchesXenotypeSearch)
+                .OrderBy(GetModLabel, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(x => x.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                .ThenBy(x => x.defName, StringComparer.Ordinal)
+                .ToList();
+
+            float listY = inner.y + 94f;
+            float contentHeight = RowHeight * (visible.Count + 1);
+            Rect scrollRect = new Rect(inner.x, listY, inner.width, inner.yMax - listY);
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 18f),
+                Mathf.Max(scrollRect.height, contentHeight));
+            Widgets.BeginScrollView(scrollRect, ref xenotypeScrollPosition, viewRect);
+
+            float rowY = 0f;
+            bool unchangedSelected = !isOverride;
+            Rect unchangedRow = new Rect(0f, rowY, viewRect.width, RowHeight);
+            if (unchangedSelected)
+                Widgets.DrawBoxSolid(unchangedRow, SelectedRowBackground);
+            else if (Mouse.IsOver(unchangedRow))
+                Widgets.DrawBoxSolid(unchangedRow, new Color(0.3f, 0.34f, 0.36f, 0.3f));
+            if (Widgets.ButtonInvisible(unchangedRow))
+                SetXenotypeUnchanged();
+            Widgets.Label(new Rect(unchangedRow.x + 7f, unchangedRow.y + 1f,
+                unchangedRow.width - 12f, unchangedRow.height - 2f),
+                "변경 안함");
+            TooltipHandler.TipRegion(unchangedRow,
+                "FixedPawnDef에 원래 지정된 xenotype 또는 customXenotype 설정을 그대로 사용합니다.");
+            rowY += RowHeight;
+
+            if (!ModsConfig.BiotechActive)
+            {
+                Widgets.Label(new Rect(0f, rowY + 4f, viewRect.width, 40f),
+                    "유전자형 선택에는 Biotech DLC가 필요합니다.");
+            }
+            else
+            {
+                foreach (XenotypeDef xenotype in visible)
+                {
+                    Rect row = new Rect(0f, rowY, viewRect.width, RowHeight);
+                    bool selected = isOverride && string.Equals(
+                        selectedName, xenotype.defName, StringComparison.Ordinal);
+                    if (selected)
+                        Widgets.DrawBoxSolid(row, SelectedRowBackground);
+                    else if (Mouse.IsOver(row))
+                        Widgets.DrawBoxSolid(row, new Color(0.3f, 0.34f, 0.36f, 0.3f));
+
+                    if (Widgets.ButtonInvisible(row))
+                        SetXenotypeOverride(xenotype.defName);
+
+                    string label = xenotype.LabelCap.ToString();
+                    Widgets.Label(new Rect(row.x + 7f, row.y + 1f,
+                        row.width - 12f, row.height - 2f),
+                        label + " [" + xenotype.defName + "]");
+                    TooltipHandler.TipRegion(row,
+                        "유전자형: " + label + "\nDefName: " + xenotype.defName
+                        + "\n모드: " + GetModLabel(xenotype));
+                    rowY += RowHeight;
+                }
+            }
+
+            Widgets.EndScrollView();
+        }
+
+f geneY);
                 }
             }
             else
@@ -473,25 +509,12 @@ namespace Lilly.CustomGene.UI
             return genes.Count(x => selected.Contains(x.defName));
         }
 
-        private void OpenXenotypeMenu()
+        private void SetXenotypeUnchanged()
         {
-            List<FloatMenuOption> options = new List<FloatMenuOption>
-            {
-                new FloatMenuOption("유전자형 없음 (원본/커스텀 유전자형 해제)", () =>
-                    SetXenotypeOverride(""))
-            };
-
-            foreach (XenotypeDef xenotype in xenotypeDefs
-                .OrderBy(x => x.modContentPack?.Name ?? "Core", StringComparer.OrdinalIgnoreCase)
-                .ThenBy(x => x.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase))
-            {
-                XenotypeDef captured = xenotype;
-                options.Add(new FloatMenuOption(
-                    captured.LabelCap.ToString() + " [" + captured.defName + "]",
-                    () => SetXenotypeOverride(captured.defName)));
-            }
-
-            Find.WindowStack.Add(new FloatMenu(options));
+            FixedPawnGeneSetting setting = mod.Settings.GetFixedPawnGeneSetting(
+                selectedFixedPawnDef.defName, true);
+            setting.OverrideXenotype = false;
+            mod.SaveSettingsOnly();
         }
 
         private void SetXenotypeOverride(string xenotypeDefName)
@@ -501,6 +524,18 @@ namespace Lilly.CustomGene.UI
             setting.OverrideXenotype = true;
             setting.XenotypeDefName = xenotypeDefName ?? "";
             mod.SaveSettingsOnly();
+        }
+
+        private bool MatchesXenotypeSearch(XenotypeDef xenotype)
+        {
+            string search = xenotypeSearch?.Trim() ?? "";
+            if (search.Length == 0)
+                return true;
+
+            return Contains(xenotype.defName, search)
+                || Contains(xenotype.label, search)
+                || Contains(GetModLabel(xenotype), search)
+                || Contains(GetModKey(xenotype), search);
         }
 
         private bool MatchesPawnSearch(Def def)
