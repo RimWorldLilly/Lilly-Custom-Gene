@@ -1,3 +1,11 @@
+v1.8.85
+
+----------------------------------------
+
+1.8.85
+- Retained source-mod group headers in the right gene list when '전체 모드 표시' is selected.
+- Kept left mod-group collapse controls active while filtering the FixedPawnDef list.
+
 v1.8.84
 
 ----------------------------------------

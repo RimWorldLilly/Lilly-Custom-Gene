@@ -15,5 +15,5 @@
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li></loadAfter>
   <description>종족·유전자형 및 Fixed Pawn Generate 고정 폰별 유전자 설정, 커스텀 유전자 효과를 편집합니다.</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.8.84</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.8.85</modVersion>
 </ModMetaData>

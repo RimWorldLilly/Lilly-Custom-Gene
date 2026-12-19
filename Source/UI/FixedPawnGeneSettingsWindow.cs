@@ -184,9 +184,6 @@ namespace Lilly.CustomGene.UI
 
         private bool IsPawnModExpanded(string modKey)
         {
-            if (!string.IsNullOrWhiteSpace(pawnSearch))
-                return true;
-
             return !collapsedPawnMods.TryGetValue(modKey, out bool collapsed) || !collapsed;
         }
 
@@ -383,50 +380,73 @@ namespace Lilly.CustomGene.UI
             }
             y += 28f;
 
+            bool showModHeaders = selectedGeneModKey == AllModsKey;
+            List<IGrouping<string, GeneDef>> geneGroups = showModHeaders
+                ? visibleGenes.GroupBy(GetModKey, StringComparer.Ordinal).ToList()
+                : new List<IGrouping<string, GeneDef>>();
+            float geneContentHeight = visibleGenes.Count * RowHeight
+                + (showModHeaders ? geneGroups.Count * ModHeaderHeight : 0f);
             Rect geneScrollRect = new Rect(inner.x, y, inner.width, inner.yMax - y);
             Rect geneViewRect = new Rect(0f, 0f, Mathf.Max(0f, geneScrollRect.width - 18f),
-                Mathf.Max(geneScrollRect.height, visibleGenes.Count * RowHeight));
+                Mathf.Max(geneScrollRect.height, geneContentHeight));
             Widgets.BeginScrollView(geneScrollRect, ref geneScrollPosition, geneViewRect);
 
             float geneY = 0f;
-            foreach (GeneDef gene in visibleGenes)
+            if (showModHeaders)
             {
-                Rect row = new Rect(0f, geneY, geneViewRect.width, RowHeight);
-                FixedPawnGeneSetting currentSetting = mod.Settings.GetFixedPawnGeneSetting(
-                    selectedFixedPawnDef.defName, false);
-                bool enabled = currentSetting?.GeneDefNames?.Contains(gene.defName) ?? false;
-                bool before = enabled;
-                Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
-                Rect labelRect = new Rect(row.x + 31f, row.y, row.width - 35f, row.height);
-                if (Widgets.ButtonInvisible(labelRect))
-                    enabled = !enabled;
-
-                Widgets.Label(labelRect, gene.LabelCap.ToString() + "  [" + gene.defName + "]");
-                TooltipHandler.TipRegion(row,
-                    "DefName: " + gene.defName + "\n모드: " + GetModLabel(gene)
-                    + "\nPackageId: " + GetModKey(gene)
-                    + "\n설명: " + gene.description);
-
-                if (enabled != before)
+                foreach (IGrouping<string, GeneDef> group in geneGroups)
                 {
-                    FixedPawnGeneSetting changed = mod.Settings.GetFixedPawnGeneSetting(
-                        selectedFixedPawnDef.defName, true);
-                    if (enabled)
-                    {
-                        if (!changed.GeneDefNames.Contains(gene.defName))
-                            changed.GeneDefNames.Add(gene.defName);
-                    }
-                    else
-                    {
-                        changed.GeneDefNames.RemoveAll(name => name == gene.defName);
-                    }
-                    mod.SaveSettingsOnly();
+                    DrawModHeader(new Rect(0f, geneY, geneViewRect.width, ModHeaderHeight),
+                        GetModLabel(group.First()), true, group.Count());
+                    geneY += ModHeaderHeight;
+                    foreach (GeneDef gene in group)
+                        DrawGeneCheckboxRow(gene, geneViewRect.width, ref geneY);
                 }
-
-                geneY += RowHeight;
+            }
+            else
+            {
+                foreach (GeneDef gene in visibleGenes)
+                    DrawGeneCheckboxRow(gene, geneViewRect.width, ref geneY);
             }
 
             Widgets.EndScrollView();
+        }
+
+        private void DrawGeneCheckboxRow(GeneDef gene, float viewWidth, ref float geneY)
+        {
+            Rect row = new Rect(0f, geneY, viewWidth, RowHeight);
+            FixedPawnGeneSetting currentSetting = mod.Settings.GetFixedPawnGeneSetting(
+                selectedFixedPawnDef.defName, false);
+            bool enabled = currentSetting?.GeneDefNames?.Contains(gene.defName) ?? false;
+            bool before = enabled;
+            Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
+            Rect labelRect = new Rect(row.x + 31f, row.y, row.width - 35f, row.height);
+            if (Widgets.ButtonInvisible(labelRect))
+                enabled = !enabled;
+
+            Widgets.Label(labelRect, gene.LabelCap.ToString() + "  [" + gene.defName + "]");
+            TooltipHandler.TipRegion(row,
+                "DefName: " + gene.defName + "\\n모드: " + GetModLabel(gene)
+                + "\\nPackageId: " + GetModKey(gene)
+                + "\\n설명: " + gene.description);
+
+            if (enabled != before)
+            {
+                FixedPawnGeneSetting changed = mod.Settings.GetFixedPawnGeneSetting(
+                    selectedFixedPawnDef.defName, true);
+                if (enabled)
+                {
+                    if (!changed.GeneDefNames.Contains(gene.defName))
+                        changed.GeneDefNames.Add(gene.defName);
+                }
+                else
+                {
+                    changed.GeneDefNames.RemoveAll(name => name == gene.defName);
+                }
+                mod.SaveSettingsOnly();
+            }
+
+            geneY += RowHeight;
         }
 
         private List<GeneDef> GetVisibleGenes()
