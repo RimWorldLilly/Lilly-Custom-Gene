@@ -624,7 +624,7 @@ namespace Lilly.CustomGene.UI
                         "이 유전자는 지정 나이 이후 활성화됩니다.", GeneTitle(gene)));
 
                 if (gene.biologicalAgeTickFactorFromAgeCurve != null
-                    && gene.biologicalAgeTickFactorFromAgeCurve.Count > 0)
+                    && gene.biologicalAgeTickFactorFromAgeCurve.PointsCount > 0)
                 {
                     StringBuilder curve = new StringBuilder();
                     foreach (var point in gene.biologicalAgeTickFactorFromAgeCurve)
@@ -967,7 +967,7 @@ namespace Lilly.CustomGene.UI
 
         private static string FormatCurve(SimpleCurve curve)
         {
-            if (curve == null || curve.Count == 0)
+            if (curve == null || curve.PointsCount == 0)
                 return "비어 있음";
             List<string> points = new List<string>();
             foreach (var point in curve)
