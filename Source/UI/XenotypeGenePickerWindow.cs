@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEngine;
 using Verse;
 
@@ -27,6 +28,13 @@ namespace Lilly.CustomGene.UI
 
         private static readonly Color SelectedModBackground = new Color(0.08f, 0.26f, 0.28f, 0.95f);
         private static readonly Color ModAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
+
+        private static readonly FieldInfo BiostatCpxField =
+            typeof(GeneDef).GetField("biostatCpx", BindingFlags.Instance | BindingFlags.Public);
+        private static readonly FieldInfo BiostatMetField =
+            typeof(GeneDef).GetField("biostatMet", BindingFlags.Instance | BindingFlags.Public);
+        private static readonly FieldInfo BiostatArcField =
+            typeof(GeneDef).GetField("biostatArc", BindingFlags.Instance | BindingFlags.Public);
 
         private sealed class GeneModGroup
         {
@@ -92,11 +100,14 @@ namespace Lilly.CustomGene.UI
 
             List<string> selected = mod.Settings.CustomXenotypeGeneDefNames;
             HashSet<string> selectedNames = new HashSet<string>(selected, StringComparer.Ordinal);
-            int loadedSelectedCount = selectedNames.Count(name =>
-                DefDatabase<GeneDef>.GetNamedSilentFail(name) != null);
+            List<GeneDef> loadedSelectedGenes = allGenes
+                .Where(gene => selectedNames.Contains(gene.defName))
+                .ToList();
+            int loadedSelectedCount = loadedSelectedGenes.Count;
             int unavailableCount = selectedNames.Count - loadedSelectedCount;
             string status = "전체 유전자 " + allGenes.Count + "개  |  검색 결과 " + allVisibleGenes.Count
-                + "개  |  선택 " + loadedSelectedCount + "개";
+                + "개  |  선택 " + loadedSelectedCount + "개  |  "
+                + FormatBiostatTotals(loadedSelectedGenes);
             if (unavailableCount > 0)
                 status += "  |  현재 로드되지 않은 유전자 " + unavailableCount + "개";
             Widgets.Label(new Rect(area.x, area.y + 78f, area.width, 23f), status);
@@ -246,12 +257,17 @@ namespace Lilly.CustomGene.UI
                 foreach (GeneCategoryGroup group in categoryGroups)
                 {
                     bool collapsed = IsGeneCategoryCollapsed(group.Key);
-                    int selectedCount = group.Genes.Count(gene => selectedNames.Contains(gene.defName));
+                    List<GeneDef> selectedCategoryGenes = group.Genes
+                        .Where(gene => selectedNames.Contains(gene.defName))
+                        .ToList();
+                    int selectedCount = selectedCategoryGenes.Count;
+                    string categoryBiostatTotals = FormatBiostatTotals(selectedCategoryGenes);
                     Rect headerRect = new Rect(0f, y, viewRect.width, GeneCategoryHeaderHeight - 2f);
                     Widgets.DrawBoxSolid(headerRect, new Color(0.13f, 0.25f, 0.31f, 0.96f));
                     string marker = collapsed ? "▶" : "▼";
                     Widgets.Label(headerRect.ContractedBy(7f), marker + "  " + group.Label
-                        + "  (선택 " + selectedCount + "/" + group.Genes.Count + ")");
+                        + "  (선택 " + selectedCount + "/" + group.Genes.Count + ")  "
+                        + categoryBiostatTotals);
                     if (Widgets.ButtonInvisible(headerRect))
                     {
                         collapsedGeneCategories[group.Key] = !collapsed;
@@ -259,7 +275,8 @@ namespace Lilly.CustomGene.UI
                         collapsed = !collapsed;
                     }
                     TooltipHandler.TipRegion(headerRect, "유전자 분류: " + group.Label
-                        + "\n검색 결과: " + group.Genes.Count + "개  |  선택: " + selectedCount + "개");
+                        + "\n검색 결과: " + group.Genes.Count + "개  |  선택: " + selectedCount + "개"
+                        + "\n" + categoryBiostatTotals);
                     y += GeneCategoryHeaderHeight;
 
                     if (collapsed)
@@ -272,11 +289,14 @@ namespace Lilly.CustomGene.UI
                         string label = (gene.label ?? gene.defName).CapitalizeFirst()
                             + " [" + gene.defName + "]";
 
-                        // Keep the checkbox at the left of the gene name.
+                        // Keep the checkbox at the left of the gene name, and reserve a right column for biostats.
                         Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
+                        float biostatWidth = Mathf.Min(300f, Mathf.Max(190f, row.width * 0.43f));
                         Rect labelRect = new Rect(row.x + 32f, row.y,
-                            Mathf.Max(0f, row.width - 32f), row.height);
+                            Mathf.Max(0f, row.width - 32f - biostatWidth - 8f), row.height);
+                        Rect biostatRect = new Rect(labelRect.xMax + 8f, row.y, biostatWidth, row.height);
                         Widgets.Label(labelRect, label);
+                        Widgets.Label(biostatRect, FormatGeneBiostats(gene));
                         if (Widgets.ButtonInvisible(labelRect))
                             enabled = !enabled;
 
@@ -295,6 +315,10 @@ namespace Lilly.CustomGene.UI
                         string sourceMod = GetModName(gene);
                         TooltipHandler.TipRegion(row, gene.LabelCap.ToString() + "\n분류: " + group.Label
                             + "\nDefName: " + gene.defName
+                            + "\n" + FormatGeneBiostats(gene)
+                            + "\nbiostatCpx: " + ReadBiostat(gene, BiostatCpxField)
+                            + " | biostatMet: " + ReadBiostat(gene, BiostatMetField)
+                            + " | biostatArc: " + ReadBiostat(gene, BiostatArcField)
                             + "\n모드: " + sourceMod
                             + "\nPackageId: " + (gene.modContentPack?.PackageId ?? "Ludeon.Core")
                             + (string.IsNullOrWhiteSpace(gene.description) ? "" : "\n\n" + gene.description));
@@ -307,6 +331,44 @@ namespace Lilly.CustomGene.UI
             }
 
             Widgets.EndScrollView();
+        }
+
+        private static string FormatGeneBiostats(GeneDef gene)
+        {
+            return "복잡도 " + ReadBiostat(gene, BiostatCpxField)
+                + " · 대사 " + FormatSignedBiostat(ReadBiostat(gene, BiostatMetField))
+                + " · 초자연 " + ReadBiostat(gene, BiostatArcField);
+        }
+
+        private static string FormatBiostatTotals(IEnumerable<GeneDef> genes)
+        {
+            long complexityTotal = 0;
+            long metabolismTotal = 0;
+            long architeTotal = 0;
+            foreach (GeneDef gene in genes)
+            {
+                complexityTotal += ReadBiostat(gene, BiostatCpxField);
+                metabolismTotal += ReadBiostat(gene, BiostatMetField);
+                architeTotal += ReadBiostat(gene, BiostatArcField);
+            }
+
+            return "합계 복잡도 " + complexityTotal
+                + " · 대사 효율 " + FormatSignedBiostat(metabolismTotal)
+                + " · 초자연적 능력 " + architeTotal;
+        }
+
+        private static string FormatSignedBiostat(long value)
+        {
+            return value > 0 ? "+" + value : value.ToString();
+        }
+
+        private static int ReadBiostat(GeneDef gene, FieldInfo field)
+        {
+            if (gene == null || field == null)
+                return 0;
+
+            object value = field.GetValue(gene);
+            return value is int number ? number : 0;
         }
 
         private static List<GeneCategoryGroup> BuildGeneCategoryGroups(List<GeneDef> genes)
