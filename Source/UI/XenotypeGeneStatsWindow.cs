@@ -285,7 +285,7 @@ namespace Lilly.CustomGene.UI
                 {
                     List<string> disabledWorkTypes = DefDatabase<WorkTypeDef>.AllDefsListForReading
                         .Where(work => (gene.disabledWorkTags & work.workTags) != WorkTags.None)
-                        .Select(work => work.labelShort.CapitalizeFirst())
+                        .Select(work => (work.labelShort ?? work.label ?? work.defName).CapitalizeFirst())
                         .Distinct()
                         .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
                         .ToList();
@@ -491,42 +491,42 @@ namespace Lilly.CustomGene.UI
                 if (!Mathf.Approximately(gene.painFactor, 1f))
                 {
                     painFactor *= gene.painFactor;
-                    painSources.Add(GeneTitle(gene));
+                    painSources.Add(GeneTitle(gene) + ": painFactor " + FormatMultiplier(gene.painFactor));
                 }
                 if (!Mathf.Approximately(gene.painOffset, 0f))
                 {
                     painOffset += gene.painOffset;
-                    painSources.Add(GeneTitle(gene));
+                    painSources.Add(GeneTitle(gene) + ": painOffset " + FormatSigned(gene.painOffset));
                 }
                 if (!Mathf.Approximately(gene.foodPoisoningChanceFactor, 1f))
                 {
                     foodPoisoningFactor *= gene.foodPoisoningChanceFactor;
-                    foodSources.Add(GeneTitle(gene));
+                    foodSources.Add(GeneTitle(gene) + ": " + FormatMultiplier(gene.foodPoisoningChanceFactor));
                 }
                 if (!Mathf.Approximately(gene.socialFightChanceFactor, 1f))
                 {
                     socialFightFactor *= gene.socialFightChanceFactor;
-                    socialSources.Add(GeneTitle(gene));
+                    socialSources.Add(GeneTitle(gene) + ": " + FormatMultiplier(gene.socialFightChanceFactor));
                 }
                 if (!Mathf.Approximately(gene.aggroMentalBreakSelectionChanceFactor, 1f))
                 {
                     aggroBreakFactor *= gene.aggroMentalBreakSelectionChanceFactor;
-                    aggroSources.Add(GeneTitle(gene));
+                    aggroSources.Add(GeneTitle(gene) + ": " + FormatMultiplier(gene.aggroMentalBreakSelectionChanceFactor));
                 }
                 if (!Mathf.Approximately(gene.missingGeneRomanceChanceFactor, 1f))
                 {
                     romanceFactor *= gene.missingGeneRomanceChanceFactor;
-                    romanceSources.Add(GeneTitle(gene));
+                    romanceSources.Add(GeneTitle(gene) + ": " + FormatMultiplier(gene.missingGeneRomanceChanceFactor));
                 }
                 if (!Mathf.Approximately(gene.prisonBreakMTBFactor, 1f))
                 {
                     prisonBreakFactor *= gene.prisonBreakMTBFactor;
-                    prisonSources.Add(GeneTitle(gene));
+                    prisonSources.Add(GeneTitle(gene) + ": " + FormatMultiplier(gene.prisonBreakMTBFactor));
                 }
                 if (!Mathf.Approximately(gene.lovinMTBFactor, 1f))
                 {
                     lovinFactor *= gene.lovinMTBFactor;
-                    lovinSources.Add(GeneTitle(gene));
+                    lovinSources.Add(GeneTitle(gene) + ": " + FormatMultiplier(gene.lovinMTBFactor));
                 }
 
                 if (gene.chemical != null)
@@ -539,7 +539,10 @@ namespace Lilly.CustomGene.UI
                     chemical.AddictionFactor *= gene.addictionChanceFactor;
                     chemical.OverdoseFactor *= gene.overdoseChanceFactor;
                     chemical.ToleranceFactor *= gene.toleranceBuildupFactor;
-                    chemical.Sources.Add(GeneTitle(gene));
+                    chemical.Sources.Add(GeneTitle(gene) + ": 중독 "
+                        + FormatMultiplier(gene.addictionChanceFactor) + ", 과다복용 "
+                        + FormatMultiplier(gene.overdoseChanceFactor) + ", 내성 "
+                        + FormatMultiplier(gene.toleranceBuildupFactor));
                 }
 
                 if (gene.mentalBreakMtbDays > 0f || gene.mentalBreakDef != null)
@@ -866,7 +869,8 @@ namespace Lilly.CustomGene.UI
                 metabolism += gene.biostatMet;
                 archite += gene.biostatArc;
                 if (gene.biostatCpx != 0 || gene.biostatMet != 0 || gene.biostatArc != 0)
-                    sources.Add(GeneTitle(gene));
+                    sources.Add(GeneTitle(gene) + ": 복잡도 " + gene.biostatCpx
+                        + ", 대사 " + FormatSigned(gene.biostatMet) + ", 초자연 " + gene.biostatArc);
             }
 
             List<EffectLine> lines = new List<EffectLine>
