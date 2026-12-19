@@ -63,7 +63,7 @@ namespace Lilly.CustomGene.UI
         {
             "스탯 가산", "스탯 배율", "기술 적성", "신체 능력", "피해 유형별 배율",
             "GeneDef 숫자 필드", "GeneDef Boolean 필드", "욕구 활성화", "욕구 비활성화",
-            "질병·부상 면역 부여", "상태 발생 차단", "능력 부여", "신체 부위 파괴 면역", "기본 기분 효과"
+            "질병·부상 면역 부여", "상태 발생 차단", "능력 부여", "신체 부위 파괴 면역", "생체 통계 및 기분 효과"
         };
 
         public GeneEffectSettingsUI(LillyCustomGeneMod mod)
@@ -215,7 +215,7 @@ namespace Lilly.CustomGene.UI
             Widgets.DrawBoxSolid(builtInModRect, new Color(0.08f, 0.26f, 0.28f, 0.95f));
             Widgets.Label(builtInModRect.ContractedBy(6f), "Lilly Custom Gene");
             TooltipHandler.TipRegion(builtInModRect,
-                "이 카테고리는 다른 모드의 Def가 아니라 Lilly Custom Gene의 GeneDef 필드를 편집합니다.");
+                "이 카테고리는 Lilly Custom Gene의 GeneDef 생체 통계와 기본 기분 효과를 편집합니다.");
 
             return new Rect(selectorRect.xMax + 8f, rect.y,
                 Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
@@ -279,7 +279,7 @@ namespace Lilly.CustomGene.UI
                         "선택한 신체 부위는 LillyCustomGene을 가진 폰에게 일반 피해가 누적되어도 파괴된 부위로 처리되지 않습니다. 부상은 계속 적용됩니다. 이미 사라진 부위, 수술 또는 직접 제거된 부위는 복구하지 않습니다.");
                     break;
                 case 13:
-                    DrawMoodEffectSettings(DrawBuiltInModColumn(rect));
+                    DrawBiostatAndMoodSettings(DrawBuiltInModColumn(rect));
                     break;
             }
         }
@@ -379,6 +379,9 @@ namespace Lilly.CustomGene.UI
             else if (category == 13)
             {
                 numericBuffers.Remove("mood-effect-value");
+                numericBuffers.Remove("biostat:biostatCpx");
+                numericBuffers.Remove("biostat:biostatMet");
+                numericBuffers.Remove("biostat:biostatArc");
             }
         }
         private int FindFirstCategoryWithMatches()
@@ -409,8 +412,17 @@ namespace Lilly.CustomGene.UI
                     DefDatabase<BodyPartDef>.AllDefsListForReading,
                     x => x.defName, x => x.LabelCap.ToString());
                 case 13:
-                    return IsVisible("기본 기분 효과", "MoodOffsetVeryHappyLillyCustomGene",
-                        "Lilly Custom Gene", "유전자를 가진 폰에게 지속적으로 적용되는 기분 효과") ? 1 : 0;
+                    int visibleBiostats = 0;
+                    if (IsVisible("유전자 복잡도", "biostatCpx", "Lilly Custom Gene", "GeneDef 생체 통계 complexity"))
+                        visibleBiostats++;
+                    if (IsVisible("대사 효율", "biostatMet", "Lilly Custom Gene", "GeneDef 생체 통계 metabolic efficiency"))
+                        visibleBiostats++;
+                    if (IsVisible("아키텍트 생체 통계", "biostatArc", "Lilly Custom Gene", "GeneDef 생체 통계 archite"))
+                        visibleBiostats++;
+                    if (IsVisible("기본 기분 효과", "MoodOffsetVeryHappyLillyCustomGene",
+                        "Lilly Custom Gene", "유전자를 가진 폰에게 지속적으로 적용되는 기분 효과"))
+                        visibleBiostats++;
+                    return visibleBiostats;
                 default: return 0;
             }
         }
@@ -432,7 +444,7 @@ namespace Lilly.CustomGene.UI
                 case 10: return CountToggleEnabled(mod.Settings.PreventHediffs);
                 case 11: return CountToggleEnabled(mod.Settings.Abilities);
                 case 12: return CountToggleEnabled(mod.Settings.ProtectedBodyParts);
-                case 13: return mod.Settings.MoodEffectEnabled ? 1 : 0;
+                case 13: return 3 + (mod.Settings.MoodEffectEnabled ? 1 : 0);
                 default: return 0;
             }
         }
@@ -899,14 +911,53 @@ namespace Lilly.CustomGene.UI
             modScrollPositions.Clear();
         }
 
-        private void DrawMoodEffectSettings(Rect rect)
+        private void DrawBiostatAndMoodSettings(Rect rect)
         {
             CustomGeneSettings settings = mod.Settings;
             Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "선택 항목");
-            Widgets.Label(new Rect(rect.x, rect.y + 22f, rect.width, 36f),
-                "LillyCustomGene을 가진 폰에게 지속적으로 적용되는 유전자 기분 효과입니다.");
 
-            float y = rect.y + 64f;
+            float y = rect.y + 28f;
+            bool showComplexity = IsVisible("유전자 복잡도", "biostatCpx", "Lilly Custom Gene",
+                "GeneDef 생체 통계 complexity");
+            bool showMetabolism = IsVisible("대사 효율", "biostatMet", "Lilly Custom Gene",
+                "GeneDef 생체 통계 metabolic efficiency");
+            bool showArchite = IsVisible("아키텍트 생체 통계", "biostatArc", "Lilly Custom Gene",
+                "GeneDef 생체 통계 archite");
+
+            if (showComplexity || showMetabolism || showArchite)
+            {
+                Widgets.Label(new Rect(rect.x, y, rect.width, 22f), "유전자 생체 통계");
+                y += 26f;
+                if (showComplexity)
+                    y = DrawBiostatIntegerSetting(rect, y, "biostatCpx", "유전자 복잡도",
+                        "GeneDef.biostatCpx에 적용되는 정수 값입니다.", settings.BiostatCpx,
+                        value => settings.BiostatCpx = value);
+                if (showMetabolism)
+                    y = DrawBiostatIntegerSetting(rect, y, "biostatMet", "대사 효율",
+                        "GeneDef.biostatMet에 적용되는 정수 값입니다.", settings.BiostatMet,
+                        value => settings.BiostatMet = value);
+                if (showArchite)
+                    y = DrawBiostatIntegerSetting(rect, y, "biostatArc", "아키텍트 생체 통계",
+                        "GeneDef.biostatArc에 적용되는 정수 값입니다.", settings.BiostatArc,
+                        value => settings.BiostatArc = value);
+
+                Widgets.Label(new Rect(rect.x, y + 2f, rect.width, 34f),
+                    "기본값은 복잡도 0, 대사 효율 10, 아키텍트 생체 통계 0입니다.");
+                y += 42f;
+            }
+
+            if (!IsVisible("기본 기분 효과", "MoodOffsetVeryHappyLillyCustomGene",
+                "Lilly Custom Gene", "유전자를 가진 폰에게 지속적으로 적용되는 기분 효과"))
+                return;
+
+            Widgets.DrawBoxSolid(new Rect(rect.x, y, rect.width, 1f), new Color(0.35f, 0.35f, 0.35f, 0.8f));
+            y += 10f;
+            Widgets.Label(new Rect(rect.x, y, rect.width, 22f), "기본 기분 효과");
+            y += 24f;
+            Widgets.Label(new Rect(rect.x, y, rect.width, 36f),
+                "LillyCustomGene을 가진 폰에게 지속적으로 적용되는 유전자 기분 효과입니다.");
+            y += 40f;
+
             bool enabled = settings.MoodEffectEnabled;
             Widgets.CheckboxLabeled(new Rect(rect.x, y, rect.width, 26f),
                 "기본 기분 효과 사용", ref enabled);
@@ -941,6 +992,33 @@ namespace Lilly.CustomGene.UI
                 "게임의 기본 기분 효과 단위입니다. +100은 기분 계산상 +1.0에 해당합니다. 음수도 설정할 수 있습니다.");
             TooltipHandler.TipRegion(valueRect,
                 "ThoughtDef baseMoodEffect에 적용되는 값입니다. 1000은 매우 큰 보너스로, 기분이 사실상 최대로 제한될 수 있습니다.");
+        }
+
+        private float DrawBiostatIntegerSetting(Rect rect, float y, string fieldName, string label,
+            string tooltip, int value, Action<int> setValue)
+        {
+            const float valueWidth = 120f;
+            Rect valueRect = new Rect(rect.x, y, valueWidth, 26f);
+            Rect labelRect = new Rect(valueRect.xMax + 8f, y,
+                Mathf.Max(0f, rect.xMax - valueRect.xMax - 8f), 26f);
+            Widgets.Label(labelRect, label);
+
+            string bufferKey = "biostat:" + fieldName;
+            if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                buffer = value.ToString(CultureInfo.InvariantCulture);
+            GUI.SetNextControlName("LillyCustomGene_" + fieldName);
+            string next = Widgets.TextField(valueRect, buffer);
+            numericBuffers[bufferKey] = next;
+            if (int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsed)
+                && parsed != value)
+            {
+                setValue(parsed);
+                settingsChanged = true;
+            }
+
+            TooltipHandler.TipRegion(valueRect, tooltip);
+            TooltipHandler.TipRegion(labelRect, tooltip);
+            return y + 32f;
         }
 
         private void DrawNumericFields(Rect rect)
