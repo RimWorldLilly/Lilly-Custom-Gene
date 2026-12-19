@@ -313,3 +313,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Do not remove unchecked GeneDefs from existing pawns: the mod cannot reliably distinguish genes previously added by this setting from genes independently granted by Fixed Pawn Generate, another mod, or gameplay. Changing a XenotypeDef itself replaces the pawn's xenogenes while preserving endogenes.
 - Do not reapply FPG equipment, inventory, skills, traits, hediffs, appearance, names, relations, faction or custom worker behavior. The button changes only xenotype/gene state and current gene configuration caches.
 - Custom Xenotype restoration uses reflection against CharacterCardUtility.CustomXenotypesForReading, Pawn_GeneTracker.SetXenotypeDirect, ClearXenogenes, xenotypeName and iconDef. Resolve the custom definition and required members before clearing existing xenogenes; if the game API cannot be resolved, leave the pawn unchanged and log a warning.
+
+
+## About.xml feature overview
+
+- Keep the About.xml description in Korean and understandable to players who do not know Def or C# terminology. Organize it by: added content, application targets, LillyCustomXenotype composition, all 14 gene-effect categories, immunity/prevention/body-part caveats, statistic preview limitations, full and per-category presets, independent reset groups, existing-pawn reapplication, optional Fixed Pawn Generate integration and compatibility.
+- Explain separately that race targets apply LillyCustomGene to generated and existing matching humanlike pawns, XenotypeDef targets add the gene to the selected xenotype and matching existing pawns, and LillyCustomXenotype's chosen gene composition affects newly generated pawns of that xenotype.
+- The '기존 폰에 즉시 반영' button refreshes existing LillyCustomGene carriers and, when FPG is loaded, updates tracked FPG pawns in place with the configured XenotypeDef/original XenotypeDef or custom xenotype and selected extra genes. It does not regenerate FPG equipment, skills, traits, names, relations or other pawn data. It does not delete unchecked extra genes from existing pawns.
+- Keep the preview limitation explicit: only configured StatDef offsets/factors and PawnCapacityDef values are compared. It is not a complete simulation of every gene effect.
+- When adding or removing user-facing behavior, update this About.xml feature guide, README.md, CHANGELOG.txt and this handoff note together.

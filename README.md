@@ -86,3 +86,8 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes. The Fixed Paw
 
 
 - The existing '기존 폰에 즉시 반영' button also updates already tracked Fixed Pawn Generate pawns in place: it applies the selected XenotypeDef, or restores the original FixedPawnDef XenotypeDef/custom xenotype after explicitly choosing '변경 안함', then adds currently checked extra genes. It does not regenerate the pawn or reapply unrelated FPG data such as equipment, skills, traits, relations or identity. Unchecking an extra gene does not remove it from an existing pawn because its origin cannot be distinguished safely from genes granted by other mods.
+
+
+## In-game feature guide
+
+The mod's About.xml now contains the complete player-facing Korean overview, including race and xenotype targets, custom xenotype composition, every gene-effect category, preview limitations, presets and reset actions, existing-pawn reapplication, optional Fixed Pawn Generate support and compatibility notes.
