@@ -77,8 +77,9 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 
 ## Fixed Pawn Generate integration
 
-- When Fixed Pawn Generate is loaded, the Mod Options page exposes a searchable editor for resolved (non-abstract) FixedPawnDef entries, grouped by source mod.
-- Each FixedPawnDef can optionally override its XenotypeDef, including explicitly clearing its original XenotypeDef/custom Xenotype assignment, and can select any loaded GeneDef to add as a xenogene.
-- Xenotype overrides are applied to Fixed Pawn Generate's PawnGenerationRequest after its own request setup. Additional genes are added after Fixed Pawn Generate's own ModifyPawn processing, preserving its native forcedGenes behavior.
-- Settings are stored by FixedPawnDef / GeneDef / XenotypeDef DefName and included in complete configuration presets. Abstract XML parent templates are not listed; their concrete inherited child defs are.
+- When Fixed Pawn Generate is loaded, the Mod Options page exposes a three-column editor for resolved (non-abstract) FixedPawnDef entries. The left column groups FixedPawnDefs by source mod and lets each mod header collapse/expand; the middle column lists GeneDef source mods and includes an '전체 모드 표시' entry; the right column shows the checkable genes for the selected source scope.
+- Each FixedPawnDef retains its independent XenotypeDef override controls and searchable multi-selection of additional GeneDefs to add as xenogenes. The existing XenotypeDef override UI and behavior are unchanged by the three-column layout update.
+- The middle column's '전체 모드 표시' shows genes from every loaded provider. Search-result select/clear and individual checkboxes affect only the visible source scope; each FixedPawnDef retains its own selected GeneDef list.
+- Xenotype overrides are applied to Fixed Pawn Generate's PawnGenerationRequest after its own request setup. Extra genes are applied after Fixed Pawn Generate's own forcedGenes processing.
+- Settings are stored by FixedPawnDef / GeneDef / XenotypeDef DefName and included in complete configuration presets. Abstract XML parent templates such as `PrecurePawnBase` are not listed; their concrete inherited child defs are.
 - Changes affect newly generated Fixed Pawn Generate pawns. Already generated unique pawns may be returned from Fixed Pawn Generate's cache and are not regenerated automatically.
