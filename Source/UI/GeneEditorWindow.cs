@@ -412,6 +412,7 @@ namespace Lilly.CustomGene.UI
                     DefDatabase<BodyPartDef>.AllDefsListForReading,
                     x => x.defName, x => x.LabelCap.ToString());
                 case 13:
+                {
                     int visibleBiostats = 0;
                     if (IsVisible("유전자 복잡도", "biostatCpx", "Lilly Custom Gene", "GeneDef 생체 통계 complexity"))
                         visibleBiostats++;
@@ -423,6 +424,7 @@ namespace Lilly.CustomGene.UI
                         "Lilly Custom Gene", "유전자를 가진 폰에게 지속적으로 적용되는 기분 효과"))
                         visibleBiostats++;
                     return visibleBiostats;
+                }
                 default: return 0;
             }
         }
