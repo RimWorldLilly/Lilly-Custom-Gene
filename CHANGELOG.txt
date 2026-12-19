@@ -1,3 +1,10 @@
+v1.6.80
+
+----------------------------------------
+
+1.6.80
+- Corrected the RimWorld 1.7 PawnGenerationRequest parameter name from `allowedDevelopmentalStages` to `developmentalStages`; the preview pawn remains an adult.
+
 v1.6.79
 
 ----------------------------------------

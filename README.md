@@ -71,4 +71,4 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 - The source-mod pane in the gene-effect editor remembers an independent multi-selection for each effect category. Use '모드 전체 선택' and '모드 전체 해제' to control all currently listed providers; the right pane combines entries from every checked provider.
 
 
-- Fixed compile compatibility of the base-pawn stat preview with RimWorld 1.7's PawnGenerationRequest developmental-stage argument and the game gene / world-pawn discard namespaces.
+- Fixed the base-pawn stat preview to use RimWorld 1.7's exact `PawnGenerationRequest.developmentalStages` constructor parameter (not `allowedDevelopmentalStages`), while retaining the `DevelopmentalStage.Adult` value.

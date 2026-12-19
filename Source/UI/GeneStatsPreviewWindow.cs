@@ -241,7 +241,7 @@ namespace Lilly.CustomGene.UI
                     PawnGenerationContext.NonPlayer,
                     -1,
                     forceGenerateNewPawn: true,
-                    allowedDevelopmentalStages: DevelopmentalStage.Adult,
+                    developmentalStages: DevelopmentalStage.Adult,
                     allowDead: false,
                     allowDowned: false,
                     canGeneratePawnRelations: false,

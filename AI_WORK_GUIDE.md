@@ -276,6 +276,6 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## RimWorld 1.7 preview pawn generation API fixes
 
-- `PawnGenerationRequest` in RimWorld 1.7 uses `allowedDevelopmentalStages` rather than the older `newborn` named argument. Generate the preview pawn with `DevelopmentalStage.Adult`.
+- `PawnGenerationRequest` in RimWorld 1.7 uses the exact named argument `developmentalStages`; do not use `allowedDevelopmentalStages` or the removed `newborn` argument. Generate the preview pawn with `DevelopmentalStage.Adult`.
 - In this project, `Lilly.CustomGene.Gene` is also a namespace. Refer to the game's gene instance type explicitly as `Verse.Gene` in the preview window to avoid namespace/type resolution ambiguity.
 - `PawnDiscardDecideMode` is in `RimWorld.Planet`; import that namespace (or qualify the enum) when calling `Find.WorldPawns.PassToWorld`.
