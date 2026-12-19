@@ -12,6 +12,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Select any loaded XenotypeDef as an automatic gene target.
 - When Fixed Pawn Generate is loaded, open an optional per-FixedPawnDef editor to select additional GeneDefs as xenogenes and choose a XenotypeDef from a dedicated fourth pane. The xenotype pane includes '변경 안함' to preserve the original FixedPawnDef xenotype/custom xenotype. The integration is reflection-based and does not make Fixed Pawn Generate a hard dependency.
 - Select and persist the complete GeneDef list for LillyCustomXenotype in a searchable two-column window with source mods on the left and the selected mod's genes on the right. Gene rows are grouped under collapsible native GeneCategoryDef headers in the game's xenotype display order. Each gene row displays its complexity, metabolic efficiency and archite (초자연적 능력) values. The top status row places the summed biostat totals immediately after the selected gene count. Category headers continue to show only their selected/total counts. Checkboxes appear before gene names, and clicking a gene name also toggles its checkbox. Search includes category names, and bulk select/clear applies to visible search results in the selected source scope. The selected composition is applied to the XenotypeDef for newly generated pawns; existing pawns are not retroactively changed.
+- Adds a top-right '통계 보기' action to the LillyCustomXenotype composer. It reads every selected GeneDef directly (no base pawn or live pawn), aggregates additive stats, multiplicative factors, capacities, damage factors and biostats, and lists gene-driven needs, immunities, traits, abilities, work restrictions, health/chemical/behavior effects, age curves, appearance and special effects. Hover rows to see source genes and detailed values; conditional effects and custom C# gene classes are kept distinct rather than falsely merged.
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.
@@ -55,9 +56,19 @@ User presets are stored in `Config/Lilly Custom Gene/Presets`. Full-configuratio
 See AI_WORK_GUIDE.md for implementation details and handoff notes. The Fixed Pawn Generate four-pane editor's source-mod row method boundaries and gene-list renderer were repaired in v1.9.87 after a compile-time syntax error.
 
 
+## LillyCustomXenotype selected gene effects
+
+- The gene-composition window's top-right '통계 보기' button opens a separate scrollable overview of the effects supplied by the currently selected GeneDefs.
+- This window never generates a pawn, uses a base-pawn baseline, or changes a real pawn. It reads the selected GeneDef definitions directly.
+- Stat offsets and skill aptitudes are summed by target; factors for the same StatDef, DamageDef, chemical or other multiplicative value are multiplied. Capacity offsets/factors are grouped, while set-max and curve overrides remain separately identifiable.
+- Conditional stat modifiers are shown per condition and source gene rather than merged with unconditional values. Needs, Hediff immunities, blocked HediffGivers, abilities, forced/suppressed traits, disabled work tags, special flags and appearance changes are listed with their source GeneDefs.
+- The overview also includes the GeneDef's pain, food-poisoning, chemical, social/mental-break, lovin, resource, biological-age, mood-thought, biostat and custom-effect-description fields. If LillyCustomGene is selected, enabled protected body parts configured by this mod are included too.
+- Hover each row to inspect the source GeneDefs, raw values and detailed set-max/curve information. Unloaded selected DefNames are counted separately and omitted from aggregation. Genes with custom C# classes or custom effect descriptions are identified; their code-defined behavior cannot always be reduced to a numeric total.
+- The aggregation is a definition-level summary, not a simulation of a particular pawn's final stats. Conditions, gene activity state, other pawn traits/health, external patches and code-defined effects may affect gameplay results.
+
 ## Base pawn stat preview
 
-- The gene-effect editor includes a '통계 미리보기' window for comparing a normalized base human pawn with the current LillyCustomGene stat effects.
+- The separate gene-effect editor still includes a '통계 미리보기' window for comparing a normalized base human pawn with the current LillyCustomGene stat effects.
 - The preview creates a temporary 30-year-old male humanlike pawn without using any pawn from the current map or colony. It clears generated genes, traits, backstories, skills, apparel, equipment, inventory and health conditions; all skills are reset to level 0 with no passion.
 - The baseline is measured while the temporary pawn has no genes. The currently configured LillyCustomGene is then copied into a temporary GeneDef instance and attached only to that preview pawn to calculate the projected result. The game's registered GeneDef and real pawns are not modified by the preview.
 - The preview currently reports configured StatDef offsets/factors and PawnCapacityDef changes, grouped by native stat category. Other gene-effect types are not included in this first version.
