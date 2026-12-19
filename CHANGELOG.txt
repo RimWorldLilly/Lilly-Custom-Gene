@@ -1,11 +1,12 @@
-v1.10.107
+v1.10.110
 
 ----------------------------------------
 
-1.10.107
+1.10.110
 - Added per-gene biostatCpx (complexity), biostatMet (metabolic efficiency) and biostatArc (archite / 초자연적 능력) values to the LillyCustomXenotype composition list.
 - Added selected-gene biostat totals after the selected count in the global status row and each gene-category header.
 - Used all loaded selected genes for the global totals and only selected genes within the displayed category for category totals.
+- Clarified the Korean display name for biostatArc in README.md.
 
 - Renamed the final effect category to '생체 통계 및 기분 효과' and added integer controls for biostatCpx, biostatMet and biostatArc alongside the existing mood controls.
 - Persisted the three biostat values in ModSettings, full presets and category presets; retained the old MoodEffect preset folder for compatibility.
