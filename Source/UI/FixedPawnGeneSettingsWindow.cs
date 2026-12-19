@@ -245,7 +245,13 @@ namespace Lilly.CustomGene.UI
             string countText = selectedCount > 0
                 ? " (" + selectedCount + "/" + totalCount + ")"
                 : " (" + totalCount + ")";
-            Widgets.Label(ne        private void DrawGeneChecklist(Rect rect)
+            Widgets.Label(new Rect(row.x + 7f, row.y + 1f,
+                row.width - 12f, row.height - 2f), label + countText);
+            TooltipHandler.TipRegion(row, label + "\nPackageId: " + modKey
+                + "\n유전자 " + totalCount + "개 / 현재 폰 선택 " + selectedCount + "개");
+        }
+
+        private void DrawGeneChecklist(Rect rect)
         {
             Widgets.DrawBoxSolid(rect, PaneBackground);
             Rect inner = rect.ContractedBy(8f);
@@ -431,18 +437,6 @@ namespace Lilly.CustomGene.UI
                         + "\n모드: " + GetModLabel(xenotype));
                     rowY += RowHeight;
                 }
-            }
-
-            Widgets.EndScrollView();
-        }
-
-f geneY);
-                }
-            }
-            else
-            {
-                foreach (GeneDef gene in visibleGenes)
-                    DrawGeneCheckboxRow(gene, geneViewRect.width, ref geneY);
             }
 
             Widgets.EndScrollView();

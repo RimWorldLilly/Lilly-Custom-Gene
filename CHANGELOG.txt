@@ -1,3 +1,11 @@
+v1.9.87
+
+----------------------------------------
+
+1.9.87
+- Fixed malformed method boundaries in FixedPawnGeneSettingsWindow that caused C# syntax errors in the four-pane Fixed Pawn Generate editor.
+- Restored the GeneDef source-mod row label/tooltip and removed the orphaned fragment from the previous gene-list renderer.
+
 v1.9.86
 
 ----------------------------------------

@@ -51,7 +51,7 @@ Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and
 
 User presets are stored in `Config/Lilly Custom Gene/Presets`. Full-configuration presets are stored at the root and include targets plus all settings. Each effect subwindow has an independent preset folder under `Subwindows`, and loading one changes only that category. Saving an existing name overwrites that preset.
 
-See AI_WORK_GUIDE.md for implementation details and handoff notes.
+See AI_WORK_GUIDE.md for implementation details and handoff notes. The Fixed Pawn Generate four-pane editor's source-mod row method boundaries and gene-list renderer were repaired in v1.9.87 after a compile-time syntax error.
 
 
 ## Base pawn stat preview

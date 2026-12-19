@@ -294,3 +294,10 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - In the ModifyPawn postfix, use `__0` for Pawn and `__1` for FixedPawnDef. Add selected GeneDefs as xenogenes only after Fixed Pawn Generate's own processing, then match its `forcedGenes` behavior by setting other genes in the same endogene category to be overridden by the selected gene.
 - Persist selections by FixedPawnDef DefName, XenotypeDef DefName and GeneDef DefName in `CustomGeneSettings`. Deep-copy these entries in `CopyFrom` so full-configuration presets also include the optional FPG choices.
 - These settings affect newly generated FPG pawns. Do not claim that a cached unique pawn is regenerated after settings change; `FixedPawnUtility.ModifyRequest` can return the already cached pawn before generation.
+
+
+## Fixed Pawn Generate four-pane syntax repair
+
+- `FixedPawnGeneSettingsWindow.DrawSourceModRow` must remain a complete method: after calculating `countText`, draw its label and tooltip, then close the method before declaring `DrawGeneChecklist`.
+- The GeneDef checklist renderer is `DrawGeneChecklist`; do not leave any former inline renderer fragments after `DrawXenotypeSelector`. The latter must end with `Widgets.EndScrollView()` and its own closing brace before `DrawGeneCheckboxRow`.
+- Keep the four panes in order: FixedPawnDef list, GeneDef provider mods, GeneDef checklist, XenotypeDef selector. The XenotypeDef pane's `변경 안함` option sets `OverrideXenotype=false` so original `xenotype` / `customXenotype` values are preserved.
