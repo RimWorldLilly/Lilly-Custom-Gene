@@ -15,6 +15,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.
 - Discovers loaded definitions for stat offsets/factors, skill aptitudes, pawn capacity offsets, damage factors, enabled/disabled needs, Hediff immunity, HediffGiver prevention, protected body parts and abilities.
+- Groups StatDef offset/factor entries by their native StatCategoryDef in the right pane, using the game's category labels and display order. Mod-added stat categories are discovered automatically and each group can be collapsed independently.
 - The '질병·부상 면역 부여' option grants immunity to selected conditions; it neither applies them nor removes existing conditions. '상태 발생 차단' prevents selected HediffGiver sources from applying conditions, but does not remove conditions already present.
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.

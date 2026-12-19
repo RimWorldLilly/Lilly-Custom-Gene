@@ -21,6 +21,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The main options page has a '기존 폰에 즉시 반영' button. During a loaded game, it reapplies the current GeneDef configuration, applies selected race/xenotype targets to matching loaded pawns, refreshes existing gene carriers' gene and situational-thought caches, and reports the carrier count.
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
 - The gene-effect editor uses a fixed three-column layout from left to right: stat-category navigation, source-mod list, and selected entries. The category pane remains visible while browsing; selecting a category changes the middle and right panes rather than expanding an accordion. Global search automatically selects the first category containing a match.
+- StatDef offset and factor entries in the right pane are grouped by the Def's native StatCategoryDef. Group labels and order come from the loaded game definitions (LabelCap and displayOrder); mod-added StatCategoryDefs are supported without a hard-coded category list. Each group can be independently collapsed, and its header shows enabled/total entries.
 - Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs, body parts and abilities) use the middle pane to select one source mod and the right pane to show only that mod's entries. The dedicated effect window keeps the source-mod pane width at 216-304 pixels. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description. GeneDef numeric/Boolean fields and the mood setting show a single static 'Lilly Custom Gene' entry in the middle pane because those settings do not originate from external Def providers.
 - Every category has its own entry scroll position, source-mod selection and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
 - When a source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. In the All Mods view, the same controls apply to all entries matching the current global search across every provider. They do not override the selected/unselected display filter.
@@ -209,3 +210,13 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The search field is global and filters both source-mod rows and right-hand gene rows. Search by mod name or PackageId makes the matching mod's genes visible; search by gene label, DefName or description narrows gene rows.
 - Keep independent scroll positions for the left source list and right GeneDef list. Switching the selected source resets only the right list scroll.
 - Bulk select/clear applies to the currently visible search results in the selected source scope (`모든 모드` or one source mod). Preserve selected DefNames from disabled/unloaded mods in settings.
+
+
+## StatDef category grouping
+
+- Only the StatDef-backed '스탯 가산' and '스탯 배율' lists use this inner grouping. Keep the outer three-column layout and source-mod selector unchanged.
+- Group keys use StatDef.category.defName; display labels use StatCategoryDef.LabelCap and groups are ordered by StatCategoryDef.displayOrder. This automatically includes categories introduced by other loaded mods.
+- Entries inside a group are ordered by descending StatDef.displayPriorityInCategory, then label and DefName.
+- If a StatDef has no category, put it in the fallback '기타' group. Search matches both the stat label/DefName/mod/description and its category label/DefName.
+- Each effect type (offset or factor) keeps its own independent expanded/collapsed state by category key. Category headers show enabled/total matching entries; the global All/Selected/Unselected filter continues to affect only displayed rows.
+- Keep existing checkbox → numeric field → stat name row order, click-to-toggle label behavior, numeric buffers, tooltip details, bulk selection scope and SaveAndApply flow. No persistent settings schema change is needed.

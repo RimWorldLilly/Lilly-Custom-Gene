@@ -21,6 +21,8 @@ namespace Lilly.CustomGene.UI
         private readonly Dictionary<int, string> selectedModByCategory = new Dictionary<int, string>();
         private Vector2 categoryScrollPosition;
         private readonly Dictionary<int, int> selectionFilterByCategory = new Dictionary<int, int>();
+        private readonly Dictionary<string, bool> expandedStatCategories =
+            new Dictionary<string, bool>(StringComparer.Ordinal);
         private string searchText = "";
         private string previousSearchText = "";
         private int expandedCategory = 0;
@@ -39,6 +41,20 @@ namespace Lilly.CustomGene.UI
             public string Name;
             public int Count;
             public int SelectedCount;
+        }
+
+        private sealed class StatValueEntry
+        {
+            public GeneValueSetting Setting;
+            public StatDef Def;
+        }
+
+        private sealed class StatCategoryGroup
+        {
+            public string Key;
+            public string Label;
+            public int DisplayOrder;
+            public List<StatValueEntry> Entries;
         }
 
         private static readonly string[] Categories =
@@ -63,6 +79,7 @@ namespace Lilly.CustomGene.UI
             selectedModByCategory.Clear();
             categoryScrollPosition = Vector2.zero;
             selectionFilterByCategory.Clear();
+            expandedStatCategories.Clear();
             numericBuffers.Clear();
             searchText = "";
             previousSearchText = "";
@@ -179,12 +196,10 @@ namespace Lilly.CustomGene.UI
             switch (category)
             {
                 case 0:
-                    DrawValueList(rect, mod.Settings.StatOffsets, DefDatabase<StatDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString(), category);
+                    DrawStatValueList(rect, mod.Settings.StatOffsets, category);
                     break;
                 case 1:
-                    DrawValueList(rect, mod.Settings.StatFactors, DefDatabase<StatDef>.AllDefsListForReading,
-                        x => x.defName, x => x.LabelCap.ToString(), category);
+                    DrawStatValueList(rect, mod.Settings.StatFactors, category);
                     break;
                 case 2:
                     DrawValueList(rect, mod.Settings.Aptitudes, DefDatabase<SkillDef>.AllDefsListForReading,
@@ -250,8 +265,8 @@ namespace Lilly.CustomGene.UI
         {
             switch (category)
             {
-                case 0: return CountValueList(mod.Settings.StatOffsets, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
-                case 1: return CountValueList(mod.Settings.StatFactors, DefDatabase<StatDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
+                case 0: return CountStatValueList(mod.Settings.StatOffsets);
+                case 1: return CountStatValueList(mod.Settings.StatFactors);
                 case 2: return CountValueList(mod.Settings.Aptitudes, DefDatabase<SkillDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
                 case 3: return CountValueList(mod.Settings.CapacityOffsets, DefDatabase<PawnCapacityDef>.AllDefsListForReading, x => x.defName, x => x.GetLabelFor().ToString());
                 case 4: return CountValueList(mod.Settings.DamageFactors, DefDatabase<DamageDef>.AllDefsListForReading, x => x.defName, x => x.LabelCap.ToString());
@@ -312,6 +327,13 @@ namespace Lilly.CustomGene.UI
                 && IsVisible(label(def), x.Key, def.modContentPack?.Name, def.description));
         }
 
+        private int CountStatValueList(List<GeneValueSetting> settings)
+        {
+            var lookup = DefDatabase<StatDef>.AllDefsListForReading
+                .ToDictionary(x => x.defName, x => x, StringComparer.Ordinal);
+            return settings.Count(x => x != null && lookup.TryGetValue(x.Key, out StatDef def)
+                && IsStatVisible(def));
+        }
         private int CountToggleList<TDef>(List<GeneToggleSetting> settings, List<TDef> defs,
             Func<TDef, string> key, Func<TDef, string> label) where TDef : Def
         {
@@ -320,6 +342,164 @@ namespace Lilly.CustomGene.UI
                 && IsVisible(label(def), x.DefName, def.modContentPack?.Name, def.description));
         }
 
+        private void DrawStatValueList(Rect rect, List<GeneValueSetting> settings, int category)
+        {
+            var lookup = DefDatabase<StatDef>.AllDefsListForReading
+                .ToDictionary(x => x.defName, x => x, StringComparer.Ordinal);
+            List<StatValueEntry> entries = settings
+                .Where(x => x != null && lookup.TryGetValue(x.Key, out StatDef def) && IsStatVisible(def))
+                .Select(x => new StatValueEntry { Setting = x, Def = lookup[x.Key] })
+                .ToList();
+
+            List<ModGroupInfo> modGroups = BuildModGroups(entries,
+                x => x.Def.modContentPack?.Name ?? "Core", x => x.Setting.Enabled);
+            float selectorWidth = Mathf.Clamp(rect.width * 0.31f, 216f, 304f);
+            Rect selectorRect = new Rect(rect.x, rect.y, selectorWidth, rect.height);
+            Rect listRect = new Rect(selectorRect.xMax + 8f, rect.y,
+                Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
+            string selectedMod = DrawModSelector(selectorRect, category, modGroups);
+
+            List<StatValueEntry> scopedEntries = selectedMod == AllModsKey
+                ? entries
+                : entries.Where(x => string.Equals(x.Def.modContentPack?.Name ?? "Core",
+                    selectedMod, StringComparison.Ordinal)).ToList();
+            int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
+
+            Action<bool> bulkAction = new Action<bool>(select =>
+            {
+                foreach (StatValueEntry item in scopedEntries)
+                {
+                    if (item.Setting.Enabled != select)
+                    {
+                        item.Setting.Enabled = select;
+                        settingsChanged = true;
+                    }
+                }
+            });
+
+            Rect scrollRect = DrawListToolbar(listRect, category,
+                selectedMod == AllModsKey ? "모든 모드" : selectedMod,
+                scopedEntries.Count, selectedCount, bulkAction);
+            List<StatCategoryGroup> statGroups = BuildStatCategoryGroups(scopedEntries);
+            const float headerHeight = 27f;
+            const float rowHeight = 30f;
+            float contentHeight = 0f;
+            foreach (StatCategoryGroup group in statGroups)
+            {
+                contentHeight += headerHeight;
+                if (IsStatCategoryExpanded(category, group.Key))
+                    contentHeight += group.Entries.Count(x => MatchesSelectionFilter(category, x.Setting.Enabled)) * rowHeight;
+            }
+
+            float contentWidth = Mathf.Max(0f, scrollRect.width - 18f);
+            Rect viewRect = new Rect(0f, 0f, contentWidth, Mathf.Max(scrollRect.height, contentHeight));
+            Vector2 scroll = GetEntryScrollPosition(category);
+            Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
+
+            float valueWidth = Mathf.Min(100f, viewRect.width * 0.24f);
+            float y = 0f;
+            foreach (StatCategoryGroup group in statGroups)
+            {
+                bool expanded = IsStatCategoryExpanded(category, group.Key);
+                int groupSelectedCount = group.Entries.Count(x => x.Setting.Enabled);
+                Rect headerRect = new Rect(0f, y, viewRect.width, 25f);
+                Widgets.DrawBoxSolid(headerRect, new Color(0.13f, 0.25f, 0.31f, 0.96f));
+                string marker = expanded ? "▼" : "▶";
+                Widgets.Label(headerRect.ContractedBy(6f), marker + "  " + group.Label +
+                    "   " + groupSelectedCount + "/" + group.Entries.Count);
+                if (Widgets.ButtonInvisible(headerRect))
+                {
+                    expandedStatCategories[GetStatCategoryStateKey(category, group.Key)] = !expanded;
+                    entryScrollPositions[category] = Vector2.zero;
+                    expanded = !expanded;
+                }
+                y += headerHeight;
+
+                if (!expanded)
+                    continue;
+
+                foreach (StatValueEntry item in group.Entries)
+                {
+                    GeneValueSetting entry = item.Setting;
+                    StatDef def = item.Def;
+                    if (!MatchesSelectionFilter(category, entry.Enabled))
+                        continue;
+
+                    Rect row = new Rect(0f, y, viewRect.width, 26f);
+                    bool enabled = entry.Enabled;
+                    Widgets.Checkbox(row.x, row.y + 1f, ref enabled, 24f);
+
+                    Rect valueRect = new Rect(row.x + 30f, row.y, valueWidth, 24f);
+                    Rect labelRect = new Rect(valueRect.xMax + 8f, row.y,
+                        Mathf.Max(0f, row.xMax - valueRect.xMax - 8f), row.height);
+                    Widgets.Label(labelRect, def.LabelCap.ToString());
+                    if (Widgets.ButtonInvisible(labelRect))
+                        enabled = !enabled;
+                    if (enabled != entry.Enabled)
+                    {
+                        entry.Enabled = enabled;
+                        settingsChanged = true;
+                    }
+
+                    string bufferKey = category + ":" + entry.Key;
+                    if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
+                        buffer = entry.Value.ToString("0.###", CultureInfo.InvariantCulture);
+                    GUI.SetNextControlName("LillyCustomGene_Value_" + category + "_" + entry.Key);
+                    string next = Widgets.TextField(valueRect, buffer);
+                    numericBuffers[bufferKey] = next;
+                    if (float.TryParse(next, NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed)
+                        && !float.IsNaN(parsed) && !float.IsInfinity(parsed)
+                        && Math.Abs(parsed - entry.Value) > 0.000001f)
+                    {
+                        entry.Value = parsed;
+                        settingsChanged = true;
+                    }
+
+                    TooltipHandler.TipRegion(row, "DefName: " + entry.Key + "\n스텟 분류: " + group.Label
+                        + "\n모드: " + (def.modContentPack?.Name ?? "Core")
+                        + "\nPackageId: " + (def.modContentPack?.PackageId ?? "Ludeon.Core")
+                        + (string.IsNullOrWhiteSpace(def.description) ? "" : "\n\n" + def.description));
+                    y += rowHeight;
+                }
+            }
+
+            Widgets.EndScrollView();
+            entryScrollPositions[category] = scroll;
+        }
+
+        private List<StatCategoryGroup> BuildStatCategoryGroups(List<StatValueEntry> entries)
+        {
+            return entries.GroupBy(x => x.Def.category?.defName ?? "__Uncategorized__", StringComparer.Ordinal)
+                .Select(group =>
+                {
+                    StatCategoryDef statCategory = group.First().Def.category;
+                    return new StatCategoryGroup
+                    {
+                        Key = group.Key,
+                        Label = statCategory?.LabelCap.ToString() ?? "기타",
+                        DisplayOrder = statCategory?.displayOrder ?? int.MaxValue,
+                        Entries = group
+                            .OrderByDescending(x => x.Def.displayPriorityInCategory)
+                            .ThenBy(x => x.Def.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
+                            .ThenBy(x => x.Def.defName, StringComparer.Ordinal)
+                            .ToList()
+                    };
+                })
+                .OrderBy(group => group.DisplayOrder)
+                .ThenBy(group => group.Label, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        private bool IsStatCategoryExpanded(int effectCategory, string statCategoryKey)
+        {
+            string stateKey = GetStatCategoryStateKey(effectCategory, statCategoryKey);
+            return !expandedStatCategories.TryGetValue(stateKey, out bool expanded) || expanded;
+        }
+
+        private static string GetStatCategoryStateKey(int effectCategory, string statCategoryKey)
+        {
+            return effectCategory + ":" + statCategoryKey;
+        }
         private void DrawValueList<TDef>(Rect rect, List<GeneValueSetting> settings, List<TDef> defs,
             Func<TDef, string> key, Func<TDef, string> label, int category) where TDef : Def
         {
@@ -825,6 +1005,13 @@ namespace Lilly.CustomGene.UI
         {
             FieldInfo field = typeof(GeneDef).GetField(fieldName, BindingFlags.Instance | BindingFlags.Public);
             return field?.FieldType.Name ?? "unknown";
+        }
+
+        private bool IsStatVisible(StatDef stat)
+        {
+            return IsVisible(stat.LabelCap.ToString(), stat.defName,
+                    stat.modContentPack?.Name, stat.description)
+                || IsVisible(stat.category?.LabelCap.ToString(), stat.category?.defName, null);
         }
 
         private bool IsVisible(string label, string defName, string modName, string description = null)
