@@ -531,15 +531,27 @@ namespace Lilly.CustomGene.UI
 
             try
             {
-                if (!pawn.Destroyed)
+                if (Find.World != null)
+                {
+                    if (Find.WorldPawns.Contains(pawn))
+                        Find.WorldPawns.RemovePawn(pawn);
+
+                    // Match PawnGenerator's own discard path so this temporary pawn is
+                    // disposed instead of being retained as a free world pawn.
+                    Find.WorldPawns.PassToWorld(pawn, PawnDiscardDecideMode.Discard);
+                }
+                else if (!pawn.Destroyed)
+                {
                     pawn.Destroy(DestroyMode.Vanish);
+                }
             }
             catch (Exception ex)
             {
-                Log.Warning("[Lilly Custom Gene] Could not destroy temporary preview pawn cleanly: " + ex.Message);
+                Log.Warning("[Lilly Custom Gene] Could not discard temporary preview pawn cleanly: " + ex.Message);
+                if (!pawn.Destroyed)
+                    pawn.Destroy(DestroyMode.Vanish);
+                RemoveFromWorldPawns(pawn);
             }
-
-            RemoveFromWorldPawns(pawn);
         }
 
         private static void RemoveFromWorldPawns(Pawn pawn)
