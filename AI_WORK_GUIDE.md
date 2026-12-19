@@ -55,7 +55,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
-| Source/UI/XenotypeGenePickerWindow.cs | Searchable, mod-grouped GeneDef picker for the LillyCustomXenotype composition |
+| Source/UI/XenotypeGenePickerWindow.cs | Two-column LillyCustomXenotype GeneDef picker with left source-mod list and right selected-mod genes |
 | Source/UI/GeneEditorWindow.cs | Three-column gene-effect settings UI (category / source mod / selected entries), global search, per-category scroll/filter state, bulk selection controls, mood controls and numeric edit buffers |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
 | Defs/ThoughtDefs/CustomGeneThoughts.xml | The gene-linked permanent mood ThoughtDef |
@@ -197,7 +197,15 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - `CustomGeneSettings.CustomXenotypeGeneDefNames` stores the complete selected GeneDef DefName list for `LillyCustomXenotype`. It is Scribe-persisted and included in preset snapshot copy/load.
 - The list defaults to the XML baseline gene `LillyCustomGene`. The one-time `customXenotypeGenesInitialized` migration flag seeds that default when loading older ModSettings or preset files that do not contain the new field; an intentionally empty saved list remains empty.
-- `XenotypeGenePickerWindow` is launched separately from the existing target-Xenotype picker. It searches every loaded GeneDef by label, DefName, description, source mod and PackageId, groups results by source mod, and supports selecting/clearing all current search matches.
+- `XenotypeGenePickerWindow` is launched separately from the existing target-Xenotype picker. It uses two vertical panes: the left pane lists `모든 모드` plus source mods, and the right pane lists genes for the selected source. The global search filters both panes by GeneDef label, DefName, description, source mod and PackageId. Mod selection and gene lists scroll independently; bulk select/clear affects only the visible search matches in the current source scope.
 - `GeneDefConfigurator.ApplyAll()` first restores/updates target-Xenotype baselines through `ApplyXenotypeTargets`, then replaces only `LillyCustomXenotype.genes` with the selected, currently resolvable GeneDefs from `CustomXenotypeGeneDefNames`. Unavailable DefNames are retained in settings so a temporarily disabled mod does not erase the selection.
 - This composition editor is independent from `SelectedXenotypeDefNames`, which still controls automatic addition of `LillyCustomGene` to other XenotypeDefs. Resetting target xenotypes or gene effects does not clear the custom xenotype's chosen composition.
 - The selected composition affects newly generated pawns using `LillyCustomXenotype`. It does not retrofit genes onto already existing pawns; do not imply otherwise in UI text.
+
+## LillyCustomXenotype picker two-column layout
+
+- Keep the source-mod selector on the left and the GeneDef list on the right. Do not render mod headers in the right-hand gene list; the selected source mod is already identified by the left pane.
+- The left pane includes `모든 모드` as the initial selection, followed by each source mod with selected/total counts. Group identity uses PackageId, not display name alone, so same-name mods remain distinct.
+- The search field is global and filters both source-mod rows and right-hand gene rows. Search by mod name or PackageId makes the matching mod's genes visible; search by gene label, DefName or description narrows gene rows.
+- Keep independent scroll positions for the left source list and right GeneDef list. Switching the selected source resets only the right list scroll.
+- Bulk select/clear applies to the currently visible search results in the selected source scope (`모든 모드` or one source mod). Preserve selected DefNames from disabled/unloaded mods in settings.

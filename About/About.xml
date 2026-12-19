@@ -15,5 +15,5 @@
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li></loadAfter>
   <description>게임에 로드된 종족에 커스텀 유전자를 자동 부여하고, LillyCustomXenotype의 유전자 구성과 유전자 효과 및 기본 기분 효과를 모드 옵션에서 설정합니다.</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.2.68</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.2.69</modVersion>
 </ModMetaData>

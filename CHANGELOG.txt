@@ -1,3 +1,12 @@
+v1.2.69
+
+----------------------------------------
+
+1.2.69
+- Reorganized the LillyCustomXenotype gene picker into two vertical panes: source-mod list on the left and selected-mod genes on the right.
+- Added an All Mods source option, selected/total counts per mod, and independent scrolling for both panes.
+- Kept global search across gene labels, DefNames, descriptions, mod names and PackageIds; bulk selection now applies only to visible results in the selected source scope.
+
 v1.2.68
 
 ----------------------------------------

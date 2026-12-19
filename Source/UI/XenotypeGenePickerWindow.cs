@@ -12,14 +12,27 @@ namespace Lilly.CustomGene.UI
     /// </summary>
     public sealed class XenotypeGenePickerWindow : Window
     {
-        private readonly LillyCustomGeneMod mod;
-        private Vector2 scrollPosition;
-        private string searchText = "";
+        private const string AllModsKey = "*";
+        private const float ModRowHeight = 29f;
+        private const float GeneRowHeight = 25f;
 
-        private const float ModHeaderHeight = 25f;
-        private static readonly Color ModHeaderBackground = new Color(0.15f, 0.28f, 0.35f, 0.96f);
-        private static readonly Color ModHeaderAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
-        private static readonly Color ModHeaderText = new Color(0.88f, 0.96f, 0.98f, 1f);
+        private readonly LillyCustomGeneMod mod;
+        private Vector2 modScrollPosition;
+        private Vector2 geneScrollPosition;
+        private string searchText = "";
+        private string selectedModKey = AllModsKey;
+
+        private static readonly Color SelectedModBackground = new Color(0.08f, 0.26f, 0.28f, 0.95f);
+        private static readonly Color ModAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
+
+        private sealed class GeneModGroup
+        {
+            public string Key;
+            public string Name;
+            public string PackageId;
+            public List<GeneDef> AllGenes;
+            public List<GeneDef> VisibleGenes;
+        }
 
         public XenotypeGenePickerWindow(LillyCustomGeneMod mod)
         {
@@ -42,114 +55,223 @@ namespace Lilly.CustomGene.UI
 
             Widgets.Label(new Rect(area.x, area.y, area.width, 26f), "LillyCustomXenotype - 유전자 구성");
             Widgets.Label(new Rect(area.x, area.y + 25f, area.width, 22f),
-                "체크한 유전자들이 커스텀 유전자형의 유전자 목록이 됩니다. 모드별로 그룹화되어 표시됩니다.");
+                "왼쪽에서 모드를 선택하면 오른쪽에 해당 모드의 유전자만 표시됩니다.");
 
             Rect searchRect = new Rect(area.x, area.y + 50f, area.width, 26f);
-            searchText = Widgets.TextField(searchRect, searchText);
-            TooltipHandler.TipRegion(searchRect, "유전자 이름, DefName, 모드 이름 또는 PackageId 검색");
+            string newSearch = Widgets.TextField(searchRect, searchText);
+            if (!string.Equals(newSearch, searchText, StringComparison.Ordinal))
+            {
+                searchText = newSearch;
+                modScrollPosition = Vector2.zero;
+                geneScrollPosition = Vector2.zero;
+            }
+            TooltipHandler.TipRegion(searchRect, "유전자 이름, DefName, 설명, 모드 이름 또는 PackageId 검색");
 
             List<GeneDef> allGenes = DefDatabase<GeneDef>.AllDefsListForReading
-                .Where(x => x != null)
+                .Where(gene => gene != null)
                 .ToList();
             string search = searchText.Trim();
-            List<GeneDef> visible = allGenes
-                .Where(gene => Matches(gene, search))
-                .OrderBy(gene => gene.modContentPack?.Name ?? "Core", StringComparer.OrdinalIgnoreCase)
+            List<GeneModGroup> groups = BuildModGroups(allGenes, search);
+            List<GeneDef> allVisibleGenes = groups
+                .SelectMany(group => group.VisibleGenes)
+                .OrderBy(gene => GetModName(gene), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(gene => gene.label ?? gene.defName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(gene => gene.defName, StringComparer.Ordinal)
                 .ToList();
 
             List<string> selected = mod.Settings.CustomXenotypeGeneDefNames;
-            int loadedSelectedCount = selected.Count(name =>
+            HashSet<string> selectedNames = new HashSet<string>(selected, StringComparer.Ordinal);
+            int loadedSelectedCount = selectedNames.Count(name =>
                 DefDatabase<GeneDef>.GetNamedSilentFail(name) != null);
-            int unavailableCount = selected.Count - loadedSelectedCount;
-            string status = "전체 " + allGenes.Count + "개  |  검색 결과 " + visible.Count
+            int unavailableCount = selectedNames.Count - loadedSelectedCount;
+            string status = "전체 유전자 " + allGenes.Count + "개  |  검색 결과 " + allVisibleGenes.Count
                 + "개  |  선택 " + loadedSelectedCount + "개";
             if (unavailableCount > 0)
                 status += "  |  현재 로드되지 않은 유전자 " + unavailableCount + "개";
             Widgets.Label(new Rect(area.x, area.y + 78f, area.width, 23f), status);
 
-            float controlsY = area.y + 104f;
-            if (Widgets.ButtonText(new Rect(area.x, controlsY, 110f, 25f), "검색 결과 선택"))
+            float columnsY = area.y + 106f;
+            float leftWidth = Mathf.Clamp(area.width * 0.28f, 220f, 290f);
+            Rect leftColumn = new Rect(area.x, columnsY, leftWidth, area.yMax - columnsY);
+            Rect rightColumn = new Rect(leftColumn.xMax + 10f, columnsY,
+                Mathf.Max(0f, area.width - leftWidth - 10f), area.yMax - columnsY);
+
+            Widgets.Label(new Rect(leftColumn.x, leftColumn.y, leftColumn.width, 22f), "모드 목록");
+            Widgets.Label(new Rect(rightColumn.x, rightColumn.y, rightColumn.width, 22f),
+                selectedModKey == AllModsKey ? "유전자 목록 - 모든 모드" : "유전자 목록 - " + GetSelectedModName(groups));
+
+            DrawModList(leftColumn, groups, allGenes.Count, selectedNames);
+            DrawGeneList(rightColumn, groups, allVisibleGenes, selected, selectedNames);
+        }
+
+        private List<GeneModGroup> BuildModGroups(List<GeneDef> allGenes, string search)
+        {
+            List<GeneModGroup> result = new List<GeneModGroup>();
+            foreach (IGrouping<string, GeneDef> grouping in allGenes.GroupBy(GetModKey, StringComparer.Ordinal))
             {
-                foreach (GeneDef gene in visible)
-                    if (!selected.Contains(gene.defName))
-                        selected.Add(gene.defName);
-                mod.SaveAndApply();
-            }
-            if (Widgets.ButtonText(new Rect(area.x + 116f, controlsY, 110f, 25f), "검색 결과 해제"))
-            {
-                HashSet<string> visibleNames = new HashSet<string>(
-                    visible.Select(gene => gene.defName), StringComparer.Ordinal);
-                selected.RemoveAll(visibleNames.Contains);
-                mod.SaveAndApply();
+                List<GeneDef> groupGenes = grouping
+                    .OrderBy(gene => gene.label ?? gene.defName, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(gene => gene.defName, StringComparer.Ordinal)
+                    .ToList();
+                GeneDef first = groupGenes[0];
+                List<GeneDef> visibleGenes = groupGenes.Where(gene => Matches(gene, search)).ToList();
+                if (visibleGenes.Count == 0)
+                    continue;
+
+                result.Add(new GeneModGroup
+                {
+                    Key = grouping.Key,
+                    Name = GetModName(first),
+                    PackageId = first.modContentPack?.PackageId ?? "Ludeon.Core",
+                    AllGenes = groupGenes,
+                    VisibleGenes = visibleGenes
+                });
             }
 
-            // Reserve the native bottom close-button area so it never overlaps a selectable row.
-            Rect scrollRect = new Rect(area.x, controlsY + 30f, area.width,
-                Mathf.Max(0f, area.height - 176f));
-            const float rowHeight = 25f;
-            int sourceGroupCount = visible.Select(gene => gene.modContentPack?.Name ?? "Core")
-                .Distinct(StringComparer.Ordinal).Count();
-            float contentHeight = visible.Count * rowHeight + sourceGroupCount * ModHeaderHeight;
-            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 18f),
+            return result.OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(group => group.PackageId, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        private void DrawModList(Rect columnRect, List<GeneModGroup> groups, int totalGeneCount,
+            HashSet<string> selectedNames)
+        {
+            Rect scrollRect = new Rect(columnRect.x, columnRect.y + 24f, columnRect.width,
+                Mathf.Max(0f, columnRect.height - 66f));
+            float contentHeight = (groups.Count + 1) * ModRowHeight;
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 16f),
                 Mathf.Max(scrollRect.height, contentHeight));
-            Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
+            Widgets.BeginScrollView(scrollRect, ref modScrollPosition, viewRect);
 
             float y = 0f;
-            string previousMod = null;
-            foreach (GeneDef gene in visible)
+            int allSelectedCount = selectedNames.Count(name =>
+                DefDatabase<GeneDef>.GetNamedSilentFail(name) != null);
+            DrawModRow(new Rect(0f, y, viewRect.width, ModRowHeight), AllModsKey, "모든 모드",
+                allSelectedCount, totalGeneCount, "모든 로드된 모드의 유전자를 표시합니다.");
+            y += ModRowHeight;
+
+            foreach (GeneModGroup group in groups)
             {
-                string sourceMod = gene.modContentPack?.Name ?? "Core";
-                if (!string.Equals(previousMod, sourceMod, StringComparison.Ordinal))
-                {
-                    DrawModHeader(new Rect(0f, y, viewRect.width, ModHeaderHeight), sourceMod);
-                    y += ModHeaderHeight;
-                    previousMod = sourceMod;
-                }
-
-                Rect row = new Rect(0f, y, viewRect.width, rowHeight);
-                bool enabled = selected.Contains(gene.defName);
-                string label = (gene.label ?? gene.defName).CapitalizeFirst()
-                    + " [" + gene.defName + "]";
-                Widgets.CheckboxLabeled(row, label, ref enabled);
-
-                bool changed = false;
-                if (enabled && !selected.Contains(gene.defName))
-                {
-                    selected.Add(gene.defName);
-                    changed = true;
-                }
-                else if (!enabled && selected.Contains(gene.defName))
-                {
-                    selected.RemoveAll(name => name == gene.defName);
-                    changed = true;
-                }
-
-                TooltipHandler.TipRegion(row, gene.LabelCap.ToString() + "\nDefName: " + gene.defName
-                    + "\n모드: " + sourceMod
-                    + "\nPackageId: " + (gene.modContentPack?.PackageId ?? "Ludeon.Core")
-                    + (string.IsNullOrWhiteSpace(gene.description) ? "" : "\n\n" + gene.description));
-
-                if (changed)
-                    mod.SaveAndApply();
-
-                y += rowHeight;
+                int selectedCount = group.AllGenes.Count(gene => selectedNames.Contains(gene.defName));
+                string tooltip = "PackageId: " + group.PackageId + "\n검색 결과: " + group.VisibleGenes.Count
+                    + " / 전체: " + group.AllGenes.Count;
+                DrawModRow(new Rect(0f, y, viewRect.width, ModRowHeight), group.Key, group.Name,
+                    selectedCount, group.AllGenes.Count, tooltip);
+                y += ModRowHeight;
             }
 
             Widgets.EndScrollView();
         }
 
-        private static void DrawModHeader(Rect rect, string modName)
+        private void DrawModRow(Rect row, string key, string label, int selectedCount,
+            int totalCount, string tooltip)
         {
-            Widgets.DrawBoxSolid(rect, ModHeaderBackground);
-            Widgets.DrawBoxSolid(new Rect(rect.x, rect.y, 4f, rect.height), ModHeaderAccent);
+            bool isSelected = string.Equals(selectedModKey, key, StringComparison.Ordinal);
+            if (isSelected)
+                Widgets.DrawBoxSolid(row, SelectedModBackground);
 
-            Color previousColor = GUI.color;
-            GUI.color = ModHeaderText;
-            Widgets.Label(new Rect(rect.x + 11f, rect.y + 1f, rect.width - 15f, rect.height - 2f),
-                modName);
-            GUI.color = previousColor;
+            if (Widgets.ButtonInvisible(row))
+            {
+                selectedModKey = key;
+                geneScrollPosition = Vector2.zero;
+            }
+
+            Rect accent = new Rect(row.x, row.y + 2f, 3f, row.height - 4f);
+            if (isSelected)
+                Widgets.DrawBoxSolid(accent, ModAccent);
+            string countText = " (" + selectedCount + "/" + totalCount + ")";
+            Widgets.Label(row.ContractedBy(7f), label + countText);
+            TooltipHandler.TipRegion(row, tooltip);
+        }
+
+        private void DrawGeneList(Rect columnRect, List<GeneModGroup> groups,
+            List<GeneDef> allVisibleGenes, List<string> selected, HashSet<string> selectedNames)
+        {
+            GeneModGroup selectedGroup = selectedModKey == AllModsKey
+                ? null : groups.FirstOrDefault(group => group.Key == selectedModKey);
+            List<GeneDef> visibleGenes = selectedModKey == AllModsKey
+                ? allVisibleGenes
+                : selectedGroup?.VisibleGenes ?? new List<GeneDef>();
+
+            float controlsY = columnRect.y + 24f;
+            if (Widgets.ButtonText(new Rect(columnRect.x, controlsY, 112f, 25f), "표시 유전자 선택"))
+            {
+                foreach (GeneDef gene in visibleGenes)
+                    if (selectedNames.Add(gene.defName))
+                        selected.Add(gene.defName);
+                mod.SaveAndApply();
+            }
+            if (Widgets.ButtonText(new Rect(columnRect.x + 118f, controlsY, 112f, 25f), "표시 유전자 해제"))
+            {
+                HashSet<string> visibleNames = new HashSet<string>(
+                    visibleGenes.Select(gene => gene.defName), StringComparer.Ordinal);
+                selected.RemoveAll(visibleNames.Contains);
+                selectedNames.ExceptWith(visibleNames);
+                mod.SaveAndApply();
+            }
+            TooltipHandler.TipRegion(new Rect(columnRect.x, controlsY, 230f, 25f),
+                "모든 모드 또는 왼쪽에서 선택한 모드 안에서 현재 검색 결과만 처리합니다.");
+
+            Rect scrollRect = new Rect(columnRect.x, controlsY + 30f, columnRect.width,
+                Mathf.Max(0f, columnRect.height - 96f));
+            Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 18f),
+                Mathf.Max(scrollRect.height, visibleGenes.Count * GeneRowHeight));
+            Widgets.BeginScrollView(scrollRect, ref geneScrollPosition, viewRect);
+
+            if (visibleGenes.Count == 0)
+            {
+                Widgets.Label(new Rect(8f, 8f, viewRect.width - 16f, 28f), "선택한 모드에 검색 결과가 없습니다.");
+            }
+            else
+            {
+                for (int i = 0; i < visibleGenes.Count; i++)
+                {
+                    GeneDef gene = visibleGenes[i];
+                    Rect row = new Rect(0f, i * GeneRowHeight, viewRect.width, GeneRowHeight);
+                    bool enabled = selectedNames.Contains(gene.defName);
+                    string label = (gene.label ?? gene.defName).CapitalizeFirst()
+                        + " [" + gene.defName + "]";
+                    Widgets.CheckboxLabeled(row, label, ref enabled);
+
+                    bool changed = false;
+                    if (enabled && selectedNames.Add(gene.defName))
+                    {
+                        selected.Add(gene.defName);
+                        changed = true;
+                    }
+                    else if (!enabled && selectedNames.Remove(gene.defName))
+                    {
+                        selected.RemoveAll(name => name == gene.defName);
+                        changed = true;
+                    }
+
+                    string sourceMod = GetModName(gene);
+                    TooltipHandler.TipRegion(row, gene.LabelCap.ToString() + "\nDefName: " + gene.defName
+                        + "\n모드: " + sourceMod
+                        + "\nPackageId: " + (gene.modContentPack?.PackageId ?? "Ludeon.Core")
+                        + (string.IsNullOrWhiteSpace(gene.description) ? "" : "\n\n" + gene.description));
+
+                    if (changed)
+                        mod.SaveAndApply();
+                }
+            }
+
+            Widgets.EndScrollView();
+        }
+
+        private string GetSelectedModName(List<GeneModGroup> groups)
+        {
+            GeneModGroup selectedGroup = groups.FirstOrDefault(group => group.Key == selectedModKey);
+            return selectedGroup?.Name ?? "검색 결과 없음";
+        }
+
+        private static string GetModKey(GeneDef gene)
+        {
+            return gene.modContentPack?.PackageId ?? "Ludeon.Core";
+        }
+
+        private static string GetModName(GeneDef gene)
+        {
+            return gene.modContentPack?.Name ?? "Core";
         }
 
         public override void PreClose()
