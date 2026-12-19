@@ -1,3 +1,10 @@
+v1.7.82
+
+----------------------------------------
+
+1.7.82
+- Synchronized About.xml modVersion with the cumulative repository commit count after the Fixed Pawn Generate integration change.
+
 v1.7.81
 
 ----------------------------------------
