@@ -20,6 +20,10 @@ namespace Lilly.CustomGene.Settings
         public List<GeneValueSetting> CapacityOffsets = new List<GeneValueSetting>();
         public List<GeneValueSetting> DamageFactors = new List<GeneValueSetting>();
         public List<GeneValueSetting> NumericGeneFields = new List<GeneValueSetting>();
+        // These are edited in the combined biostat/mood category, not the generic numeric-field list.
+        public int BiostatCpx;
+        public int BiostatMet = 10;
+        public int BiostatArc;
         public List<GeneBoolFieldSetting> BooleanGeneFields = new List<GeneBoolFieldSetting>();
         public List<GeneToggleSetting> EnabledNeeds = new List<GeneToggleSetting>();
         public List<GeneToggleSetting> DisabledNeeds = new List<GeneToggleSetting>();
@@ -50,6 +54,9 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref CapacityOffsets, "capacityOffsets", LookMode.Deep);
             Scribe_Collections.Look(ref DamageFactors, "damageFactors", LookMode.Deep);
             Scribe_Collections.Look(ref NumericGeneFields, "numericGeneFields", LookMode.Deep);
+            Scribe_Values.Look(ref BiostatCpx, "biostatCpx", 0);
+            Scribe_Values.Look(ref BiostatMet, "biostatMet", 10);
+            Scribe_Values.Look(ref BiostatArc, "biostatArc", 0);
             Scribe_Collections.Look(ref BooleanGeneFields, "booleanGeneFields", LookMode.Deep);
             Scribe_Collections.Look(ref EnabledNeeds, "enabledNeeds", LookMode.Deep);
             Scribe_Collections.Look(ref DisabledNeeds, "disabledNeeds", LookMode.Deep);
@@ -83,6 +90,9 @@ namespace Lilly.CustomGene.Settings
             CapacityOffsets = CloneValues(source.CapacityOffsets);
             DamageFactors = CloneValues(source.DamageFactors);
             NumericGeneFields = CloneValues(source.NumericGeneFields);
+            BiostatCpx = source.BiostatCpx;
+            BiostatMet = source.BiostatMet;
+            BiostatArc = source.BiostatArc;
             BooleanGeneFields = source.BooleanGeneFields?.Where(x => x != null)
                 .Select(x => new GeneBoolFieldSetting(x.FieldName) { UseOverride = x.UseOverride, Value = x.Value })
                 .ToList() ?? new List<GeneBoolFieldSetting>();
@@ -153,6 +163,9 @@ namespace Lilly.CustomGene.Settings
             ProtectedBodyParts.Clear();
             Abilities.Clear();
 
+            BiostatCpx = 0;
+            BiostatMet = 10;
+            BiostatArc = 0;
             MoodEffectEnabled = true;
             MoodEffectValue = 1000f;
 
@@ -185,6 +198,9 @@ namespace Lilly.CustomGene.Settings
             ProtectedBodyParts ??= new List<GeneToggleSetting>();
             Abilities ??= new List<GeneToggleSetting>();
 
+            // Migrate previously configured biostat entries from the generic numeric list.
+            MigrateDedicatedBiostatFields();
+
             // Mod constructors can run before DefDatabase has finished loading.
             // Keep discovery pending until core definitions are available.
             if (definitionsDiscovered || DefDatabase<StatDef>.AllDefsListForReading.NullOrEmpty())
@@ -198,7 +214,9 @@ namespace Lilly.CustomGene.Settings
 
             foreach (FieldInfo field in typeof(GeneDef).GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
-                if (field.DeclaringType == typeof(GeneDef) && (field.FieldType == typeof(float) || field.FieldType == typeof(int)))
+                if (field.DeclaringType == typeof(GeneDef)
+                    && (field.FieldType == typeof(float) || field.FieldType == typeof(int))
+                    && !IsDedicatedBiostatField(field.Name))
                 {
                     if (!NumericGeneFields.Any(x => x != null && x.Key == field.Name))
                         NumericGeneFields.Add(new GeneValueSetting(field.Name));
@@ -217,6 +235,29 @@ namespace Lilly.CustomGene.Settings
             EnsureToggles(ProtectedBodyParts, DefDatabase<BodyPartDef>.AllDefsListForReading.Select(x => x.defName));
             EnsureToggles(Abilities, DefDatabase<AbilityDef>.AllDefsListForReading.Select(x => x.defName));
             definitionsDiscovered = true;
+        }
+
+        private void MigrateDedicatedBiostatFields()
+        {
+            MigrateLegacyBiostatValue("biostatCpx", ref BiostatCpx);
+            MigrateLegacyBiostatValue("biostatMet", ref BiostatMet);
+            MigrateLegacyBiostatValue("biostatArc", ref BiostatArc);
+            NumericGeneFields.RemoveAll(x => x != null && IsDedicatedBiostatField(x.Key));
+        }
+
+        private void MigrateLegacyBiostatValue(string fieldName, ref int target)
+        {
+            GeneValueSetting legacy = NumericGeneFields.FirstOrDefault(x =>
+                x != null && x.Enabled && string.Equals(x.Key, fieldName, StringComparison.Ordinal));
+            if (legacy != null)
+                target = Convert.ToInt32(Math.Round(legacy.Value));
+        }
+
+        private static bool IsDedicatedBiostatField(string fieldName)
+        {
+            return string.Equals(fieldName, "biostatCpx", StringComparison.Ordinal)
+                || string.Equals(fieldName, "biostatMet", StringComparison.Ordinal)
+                || string.Equals(fieldName, "biostatArc", StringComparison.Ordinal);
         }
 
         private static void EnsureValues(List<GeneValueSetting> list, IEnumerable<string> keys, float defaultValue = 0f)
