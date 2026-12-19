@@ -254,7 +254,22 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Keep category totals based only on the selected genes within that category's currently displayed search/source scope. Keep the status-row total across all loaded selected genes, independent of current search or selected source mod. Use a wider integer accumulator for sums to avoid overflow and keep missing/unavailable GeneDefs out of totals.
 - The right pane combines entries from every checked source mod in the left provider list. Gene category headers do not change the left source-mod checkbox grouping.
 
-## Base human pawn stat preview
+## LillyCustomXenotype selected-gene effects overview
+
+- `XenotypeGenePickerWindow` places a '통계 보기' button in the top-right header. It opens `XenotypeGeneStatsWindow` with the current `CustomXenotypeGeneDefNames` selection.
+- This window is definition-only. Never create a `Pawn`, call `PawnGenerator`, use a base-pawn baseline, or modify any registered `GeneDef` / real pawn while displaying this overview.
+- Rebuild the report from every distinct selected DefName that currently resolves in `DefDatabase<GeneDef>`. Preserve unavailable names in settings, count them separately and omit them from effect aggregation.
+- StatDef `statOffsets` and skill `aptitudes` are additive. `statFactors` and `damageFactors` for the same target are multiplicative. Keep conditional stat affecters separate by their own condition label and source gene; never merge them into unconditional totals.
+- Group capacity modifiers by `PawnCapacityDef`: sum offsets and multiply post-factors. Keep `setMax`, `statFactorMod` and curve override/evaluation-stat values individually inspectable per source instead of pretending they have one simple sum.
+- Aggregate same-chemical addiction, overdose and tolerance factors multiplicatively. Aggregate pain factors multiplicatively and pain offsets additively. Aggregate applicable food-poisoning, social-fight, aggro mental-break, missing-gene romance, prison-break and lovin factors multiplicatively; keep mental-break Def/MTB-day pairs and biological-age curves per gene.
+- Include enabled/disabled Needs, `makeImmuneTo`, `hediffGiversCannotGive`, Abilities, forced/suppressed traits, disabled work tags, passion mods, mood thoughts, custom effect descriptions, resource effects, age effects, special immunity/behavior flags, and appearance/render/audio fields declared by RimWorld 1.7 `GeneDef`.
+- Include the configured protected BodyPartDefs from `CustomGeneSettings.ProtectedBodyParts` only when selected genes contain `LillyCustomGene`; this is a mod-side Harmony effect, not a native `GeneDef` field.
+- Each displayed row's tooltip identifies source GeneDefs and relevant raw values. Add each GeneDef's `DescriptionFull` as a tooltip reference so native RimWorld descriptions remain available for cross-checking.
+- A gene whose `geneClass` is not `Verse.Gene` must be identified as custom code. Its runtime behavior cannot be guaranteed by static field aggregation; do not claim otherwise.
+- The report is an effect-definition summary, not a final pawn-stat simulation. Other genes, gene activity conditions, age, health, traits, external patches and custom C# implementations can change actual gameplay outcomes.
+- The existing `GeneStatsPreviewWindow` remains a separate feature in the generic LillyCustomGene effect editor. It still creates its own normalized temporary base pawn for comparing LillyCustomGene settings; do not reuse it from the LillyCustomXenotype picker or confuse its baseline output with this definition-only summary.
+
+## Base human pawn stat preview for the LillyCustomGene effect editor
 
 - The gene-effect editor header opens `GeneStatsPreviewWindow` through the '통계 미리보기' button.
 - The preview is independent of map pawns and colony state. It generates a temporary human Colonist-kind pawn with `PawnGenerationRequest` and fixed 30-year-old male settings, using a fixed `Rand.PushState` seed so the game's random sequence is restored after generation.
