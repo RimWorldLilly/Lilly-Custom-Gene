@@ -230,7 +230,14 @@ namespace Lilly.CustomGene.UI
                     bool enabled = selectedNames.Contains(gene.defName);
                     string label = (gene.label ?? gene.defName).CapitalizeFirst()
                         + " [" + gene.defName + "]";
-                    Widgets.CheckboxLabeled(row, label, ref enabled);
+
+                    // Anchor the checkbox at the left edge, before the gene name.
+                    Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
+                    Rect labelRect = new Rect(row.x + 32f, row.y,
+                        Mathf.Max(0f, row.width - 32f), row.height);
+                    Widgets.Label(labelRect, label);
+                    if (Widgets.ButtonInvisible(labelRect))
+                        enabled = !enabled;
 
                     bool changed = false;
                     if (enabled && selectedNames.Add(gene.defName))

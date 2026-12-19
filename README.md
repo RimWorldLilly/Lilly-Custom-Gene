@@ -10,7 +10,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - The mood thought can be enabled/disabled and its base mood effect value can be edited without restarting.
 - Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
-- Select and persist the complete GeneDef list for LillyCustomXenotype in a searchable two-column window with source mods on the left and the selected mod's genes on the right. Bulk select/clear applies to visible search results in the selected source scope. The selected composition is applied to the XenotypeDef for newly generated pawns; existing pawns are not retroactively changed.
+- Select and persist the complete GeneDef list for LillyCustomXenotype in a searchable two-column window with source mods on the left and the selected mod's genes on the right. Gene-row checkboxes appear before the gene names, and clicking a gene name also toggles its checkbox. Bulk select/clear applies to visible search results in the selected source scope. The selected composition is applied to the XenotypeDef for newly generated pawns; existing pawns are not retroactively changed.
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.

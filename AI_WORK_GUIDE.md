@@ -230,3 +230,9 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Loading a category preset merges entries by DefName/field key into the existing settings list. It updates only matching entries and appends saved entries that are not currently present, while retaining current entries omitted by an older preset. New definitions from currently loaded mods therefore retain their default/current settings.
 - After a preset load, clear that category's numeric edit buffers before calling `LillyCustomGeneMod.SaveAndApply()` so stale text-field buffers cannot overwrite loaded values on the next GUI frame.
 - The existing full-configuration preset behavior and file format remain unchanged.
+
+## LillyCustomXenotype gene picker checkbox placement
+
+- In `XenotypeGenePickerWindow.DrawGeneList`, every gene row places its checkbox at the far left and the gene label to its right. Use `Widgets.Checkbox` at `row.x + 2f`, then place the label from `row.x + 32f` onward.
+- Keep the gene label clickable with `Widgets.ButtonInvisible(labelRect)` so clicking the text toggles the same selection state. Do not use `Widgets.CheckboxLabeled` for these rows because it positions the checkbox at the far right of the supplied rectangle.
+- Preserve the row tooltip, selected DefName list synchronization, per-change `SaveAndApply`, search scope and bulk select/clear behavior.
