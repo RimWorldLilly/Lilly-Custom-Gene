@@ -22,8 +22,8 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
 - The gene-effect editor uses a fixed three-column layout from left to right: stat-category navigation, source-mod list, and selected entries. The category pane remains visible while browsing; selecting a category changes the middle and right panes rather than expanding an accordion. Global search automatically selects the first category containing a match.
 - StatDef offset and factor entries in the right pane are grouped by the Def's native StatCategoryDef. Group labels and order come from the loaded game definitions (LabelCap and displayOrder); mod-added StatCategoryDefs are supported without a hard-coded category list. Each group can be independently collapsed, and its header shows enabled/total entries.
-- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs, body parts and abilities) use the middle pane to select one source mod and the right pane to show only that mod's entries. The dedicated effect window keeps the source-mod pane width at 216-304 pixels. Core is the initial selection when available; All Mods is an explicit option. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description. GeneDef numeric/Boolean fields and the mood setting show a single static 'Lilly Custom Gene' entry in the middle pane because those settings do not originate from external Def providers.
-- Every category has its own entry scroll position, source-mod selection and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
+- Def-backed effect lists (stats, aptitudes, capacities, damage types, needs, hediffs, body parts and abilities) use checkboxes in the middle pane to select multiple source mods at once; the right pane combines entries from every checked mod. The pane provides '모드 전체 선택' and '모드 전체 해제' controls. Each effect category has its own independent checked-mod set. Core is the initial selection when available, otherwise the first alphabetical provider is selected. Item labels omit DefNames; hover tooltips retain DefName, source mod, PackageId and description. GeneDef numeric/Boolean fields and the mood setting show a single static 'Lilly Custom Gene' entry in the middle pane because those settings do not originate from external Def providers.
+- Every category has its own entry scroll position, checked source-mod set and selection filter (All / Selected / Unselected). The two GeneDef field categories use the same filter and bulk controls without a source-mod pane.
 - When a source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. In the All Mods view, the same controls apply to all entries matching the current global search across every provider. They do not override the selected/unselected display filter.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - The main options page has a preset-name field with Save and Load controls. Load opens a FloatMenu listing user presets; selecting one replaces the complete settings snapshot, then saves and reapplies it.
@@ -108,7 +108,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Gene-effect list browsing and Hediff semantics
 
-- Def-backed lists use a middle source-mod selector and a right single-column entry list, beside the fixed left category navigation pane. The selected source mod defaults to Core when present, otherwise the first alphabetical mod. '모든 모드' is available as an explicit selection.
+- Def-backed lists use a middle source-mod checkbox list and a right single-column entry list, beside the fixed left category navigation pane. The initial checked provider defaults to Core when present, otherwise the first alphabetical mod. The middle pane has '모드 전체 선택' and '모드 전체 해제' actions.
 - The filter buttons are independent per category: 전체, 선택됨, 미선택. Each category retains its own entry and mod-selector scroll positions.
 - Bulk select/clear applies to the current source mod, or to all source mods when '모든 모드' is selected, and is limited to current global search results. The selected/unselected filter affects display only, not the scope of bulk changes.
 - In the '질병·부상 면역 부여' category, checked HediffDefs are added to GeneDef.makeImmuneTo. This grants immunity; it does not apply the Hediff and does not remove an existing Hediff.
@@ -144,7 +144,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The dedicated window passes its full contracted content rectangle directly to GeneEffectSettingsUI.Draw; the editor saves/applies edits after drawing.
 - The three-column work area automatically fills the remaining vertical space below the title/search/help rows, leaving only an 8-pixel bottom inset. Do not add a fixed height or an outer scroll view that leaves unused space below the columns.
 - Each of the left category pane, middle source-mod pane and right entry pane retains its own independent scroll view.
-- Reusing the editor instance preserves search, selected category, per-category filters, source-mod choice and scroll positions when the window is reopened.
+- Reusing the editor instance preserves search, selected category, per-category filters, each category's checked source-mod set and scroll positions when the window is reopened.
 - Both numeric/value lists and toggle lists use `Mathf.Clamp(width * 0.31f, 216f, 304f)` for the middle source-mod pane (double the former width limits).
 - Effect-row selection checkboxes must be drawn explicitly at the left edge using `Widgets.Checkbox`; text labels begin to their right. Avoid `Widgets.CheckboxLabeled` for these rows because its checkbox is positioned at the far right edge of the supplied Rect.
 
@@ -245,7 +245,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Sort category headers by descending `GeneCategoryDef.displayPriorityInXenotype`, matching `GeneUtility.SortGeneDefs`; sort genes inside each category by ascending `GeneDef.displayOrderInCategory`, then label and DefName.
 - Search must also match `GeneCategoryDef.LabelCap` and its DefName, so a category search reveals all genes within that category.
 - Preserve the gene row checkbox at the left (row.x + 2), label from row.x + 32, and label click-to-toggle behavior. Keep per-gene tooltips, selected DefName synchronization, per-change SaveAndApply and the existing mod filter / bulk controls.
-- The right pane displays group headers for either `모든 모드` or the selected provider mod. Category headers do not change the left source-mod grouping.
+- The right pane combines entries from every checked source mod in the left provider list. Gene category headers do not change the left source-mod checkbox grouping.
 
 ## Base human pawn stat preview
 
@@ -264,3 +264,11 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The selected category must be visually unmistakable: saturated teal row background, a 4-pixel cyan accent bar on the left, a diamond marker before its label and bright text.
 - Non-selected rows use a subdued dark background and light-gray text; hovered rows use a separate neutral highlight via `Mouse.IsOver(row)`.
 - Use `Widgets.ButtonInvisible(row)` for click handling so the custom background and label remain visible. Preserve independent scroll, category counts, tooltip and search auto-selection behavior.
+
+
+## Multi-select source-mod pane
+
+- Def-backed effect categories use `selectedModsByCategory` to retain a separate `HashSet<string>` of checked source-mod names per effect category. Do not return to the former single `selectedModByCategory` string state.
+- `DrawModSelector` renders one checkbox per listed provider mod, plus '모드 전체 선택' and '모드 전체 해제' buttons. The initial selection is Core when present, otherwise the first alphabetical provider; an intentionally empty selection must remain empty.
+- The right pane must combine entries from all checked providers. Its existing item-level search, All/Selected/Unselected filter, and '검색 항목 선택/해제' bulk actions operate only on that combined checked-mod scope.
+- Selecting or clearing source mods resets the entry scroll for that category. The source-mod scroll remains independent.

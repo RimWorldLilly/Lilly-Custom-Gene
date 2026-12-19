@@ -1,3 +1,12 @@
+v1.6.78
+
+----------------------------------------
+
+1.6.78
+- Replaced the single-choice source-mod selector with independent checkboxes, allowing multiple provider mods to be displayed together.
+- Added '모드 전체 선택' and '모드 전체 해제' controls in the source-mod pane.
+- Kept source-mod selections independent per effect category; existing item filters and bulk selection now operate across the combined checked-mod scope.
+
 v1.5.77
 
 ----------------------------------------

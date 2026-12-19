@@ -25,8 +25,8 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Provides a manual '기존 폰에 즉시 반영' button to reapply GeneDef settings and refresh existing LillyCustomGene carriers and their caches during a loaded game.
 - Provides a '신체 부위 파괴 면역' effect category: select BodyPartDefs that must not become missing from injury damage on active LillyCustomGene carriers. Injuries still apply; already missing parts and surgical/direct removal are not restored or blocked.
 - Provides independent reset buttons for gene effects, target races and target xenotypes. Each reset affects only its own settings group and requires confirmation.
-- Opens the gene-effect editor in a dedicated window from Mod Options, with a three-column layout from left to right: stat category navigation → source-mod list → selected entries. The three columns expand to fill the available window height; each column scrolls independently. Global search, one-mod-at-a-time single-column lists, per-mod bulk selection, and numeric rows ordered checkbox → value input → name are retained.
-- Provides category filters for all/selected/unselected entries and bulk select/clear for the currently selected source mod or all mods together, limited to current search results.
+- Opens the gene-effect editor in a dedicated window from Mod Options, with a three-column layout from left to right: stat category navigation → source-mod list → selected entries. The three columns expand to fill the available window height; each column scrolls independently. The source-mod pane uses independent checkboxes, supports selecting multiple mods together, and provides mod-wide select/clear buttons. The right list combines entries from all checked mods; numeric rows remain checkbox → value input → name.
+- Provides category filters for all/selected/unselected entries and bulk select/clear for the current search results within the checked source mods.
 - Saves and reapplies effect changes automatically when settings are toggled or numeric values are edited.
 - The mood effect uses a requiredGenes ThoughtDef, so it is active only while LillyCustomGene is active on the pawn. Its option toggle removes the thought cleanly rather than leaving a zero-value entry.
 
@@ -66,3 +66,6 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 
 
 - The left gene-effect category navigation clearly distinguishes the active category with a saturated teal background, cyan accent bar, diamond marker and brighter label. Hovered rows use a separate subdued highlight.
+
+
+- The source-mod pane in the gene-effect editor remembers an independent multi-selection for each effect category. Use '모드 전체 선택' and '모드 전체 해제' to control all currently listed providers; the right pane combines entries from every checked provider.

@@ -18,7 +18,8 @@ namespace Lilly.CustomGene.UI
         private readonly LillyCustomGeneMod mod;
         private readonly Dictionary<int, Vector2> entryScrollPositions = new Dictionary<int, Vector2>();
         private readonly Dictionary<int, Vector2> modScrollPositions = new Dictionary<int, Vector2>();
-        private readonly Dictionary<int, string> selectedModByCategory = new Dictionary<int, string>();
+        private readonly Dictionary<int, HashSet<string>> selectedModsByCategory =
+            new Dictionary<int, HashSet<string>>();
         private Vector2 categoryScrollPosition;
         private readonly Dictionary<int, int> selectionFilterByCategory = new Dictionary<int, int>();
         private readonly Dictionary<string, bool> expandedStatCategories =
@@ -33,7 +34,6 @@ namespace Lilly.CustomGene.UI
         private readonly Dictionary<string, string> numericBuffers =
             new Dictionary<string, string>(StringComparer.Ordinal);
 
-        private const string AllModsKey = "*";
         private const int FilterAll = 0;
         private const int FilterSelected = 1;
         private const int FilterUnselected = 2;
@@ -78,7 +78,7 @@ namespace Lilly.CustomGene.UI
         {
             entryScrollPositions.Clear();
             modScrollPositions.Clear();
-            selectedModByCategory.Clear();
+            selectedModsByCategory.Clear();
             categoryScrollPosition = Vector2.zero;
             selectionFilterByCategory.Clear();
             expandedStatCategories.Clear();
@@ -485,12 +485,11 @@ namespace Lilly.CustomGene.UI
             Rect selectorRect = new Rect(rect.x, rect.y, selectorWidth, rect.height);
             Rect listRect = new Rect(selectorRect.xMax + 8f, rect.y,
                 Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
-            string selectedMod = DrawModSelector(selectorRect, category, modGroups);
+            HashSet<string> selectedMods = DrawModSelector(selectorRect, category, modGroups);
 
-            List<StatValueEntry> scopedEntries = selectedMod == AllModsKey
-                ? entries
-                : entries.Where(x => string.Equals(x.Def.modContentPack?.Name ?? "Core",
-                    selectedMod, StringComparison.Ordinal)).ToList();
+            List<StatValueEntry> scopedEntries = entries
+                .Where(x => selectedMods.Contains(x.Def.modContentPack?.Name ?? "Core"))
+                .ToList();
             int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
 
             Action<bool> bulkAction = new Action<bool>(select =>
@@ -506,7 +505,7 @@ namespace Lilly.CustomGene.UI
             });
 
             Rect scrollRect = DrawListToolbar(listRect, category,
-                selectedMod == AllModsKey ? "모든 모드" : selectedMod,
+                GetSelectedModsLabel(selectedMods),
                 scopedEntries.Count, selectedCount, bulkAction);
             List<StatCategoryGroup> statGroups = BuildStatCategoryGroups(scopedEntries);
             const float headerHeight = 27f;
@@ -644,12 +643,11 @@ namespace Lilly.CustomGene.UI
             Rect selectorRect = new Rect(rect.x, rect.y, selectorWidth, rect.height);
             Rect listRect = new Rect(selectorRect.xMax + 8f, rect.y,
                 Mathf.Max(0f, rect.width - selectorWidth - 8f), rect.height);
-            string selectedMod = DrawModSelector(selectorRect, category, groups);
+            HashSet<string> selectedMods = DrawModSelector(selectorRect, category, groups);
 
-            var scopedEntries = selectedMod == AllModsKey
-                ? entries
-                : entries.Where(x => string.Equals(x.Def.modContentPack?.Name ?? "Core",
-                    selectedMod, StringComparison.Ordinal)).ToList();
+            var scopedEntries = entries
+                .Where(x => selectedMods.Contains(x.Def.modContentPack?.Name ?? "Core"))
+                .ToList();
             int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
 
             Action<bool> bulkAction = new Action<bool>(select =>
@@ -665,7 +663,7 @@ namespace Lilly.CustomGene.UI
             });
 
             Rect scrollRect = DrawListToolbar(listRect, category,
-                selectedMod == AllModsKey ? "모든 모드" : selectedMod,
+                GetSelectedModsLabel(selectedMods),
                 scopedEntries.Count, selectedCount, bulkAction);
             var visibleEntries = scopedEntries
                 .Where(x => MatchesSelectionFilter(category, x.Setting.Enabled))
@@ -741,63 +739,97 @@ namespace Lilly.CustomGene.UI
                 .ToList();
         }
 
-        private string DrawModSelector(Rect rect, int category, List<ModGroupInfo> groups)
+        private HashSet<string> DrawModSelector(Rect rect, int category, List<ModGroupInfo> groups)
         {
             Widgets.Label(new Rect(rect.x, rect.y, rect.width, 20f), "모드 목록");
-            string selected = GetSelectedMod(category, groups);
-            int totalCount = groups.Sum(x => x.Count);
-            int totalSelected = groups.Sum(x => x.SelectedCount);
+            HashSet<string> selectedMods = GetSelectedMods(category, groups);
 
-            Rect scrollRect = new Rect(rect.x, rect.y + 22f, rect.width, Mathf.Max(0f, rect.height - 22f));
-            float contentHeight = 26f * (groups.Count + 1);
+            float buttonGap = 4f;
+            float buttonWidth = Mathf.Max(0f, (rect.width - buttonGap) / 2f);
+            Rect selectAllRect = new Rect(rect.x, rect.y + 22f, buttonWidth, 22f);
+            Rect clearAllRect = new Rect(selectAllRect.xMax + buttonGap, rect.y + 22f,
+                Mathf.Max(0f, rect.width - buttonWidth - buttonGap), 22f);
+
+            if (Widgets.ButtonText(selectAllRect, "모드 전체 선택"))
+            {
+                foreach (ModGroupInfo group in groups)
+                    selectedMods.Add(group.Name);
+                entryScrollPositions[category] = Vector2.zero;
+            }
+
+            if (Widgets.ButtonText(clearAllRect, "모드 전체 해제"))
+            {
+                selectedMods.Clear();
+                entryScrollPositions[category] = Vector2.zero;
+            }
+
+            Rect scrollRect = new Rect(rect.x, rect.y + 48f, rect.width,
+                Mathf.Max(0f, rect.height - 48f));
+            const float rowHeight = 27f;
+            float contentHeight = rowHeight * groups.Count;
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 16f),
                 Mathf.Max(scrollRect.height, contentHeight));
             Vector2 scroll = modScrollPositions.TryGetValue(category, out Vector2 saved)
                 ? saved : Vector2.zero;
             Widgets.BeginScrollView(scrollRect, ref scroll, viewRect);
 
-            float y = 0f;
-            DrawModChoice(new Rect(0f, y, viewRect.width, 24f), category,
-                AllModsKey, "모든 모드", totalCount, totalSelected, selected);
-            y += 26f;
-            foreach (ModGroupInfo group in groups)
+            for (int i = 0; i < groups.Count; i++)
             {
-                DrawModChoice(new Rect(0f, y, viewRect.width, 24f), category,
-                    group.Name, group.Name, group.Count, group.SelectedCount, selected);
-                y += 26f;
+                ModGroupInfo group = groups[i];
+                Rect row = new Rect(0f, i * rowHeight, viewRect.width, 25f);
+                bool selected = selectedMods.Contains(group.Name);
+                if (selected)
+                    Widgets.DrawBoxSolid(row, new Color(0.07f, 0.23f, 0.29f, 0.82f));
+                bool nextSelected = selected;
+                Widgets.Checkbox(row.x + 2f, row.y + 1f, ref nextSelected, 24f);
+
+                Rect labelRect = new Rect(row.x + 30f, row.y,
+                    Mathf.Max(0f, row.width - 30f), row.height);
+                Widgets.Label(labelRect, group.Name + "  (" + group.SelectedCount + "/" + group.Count + ")");
+                if (Widgets.ButtonInvisible(labelRect))
+                    nextSelected = !nextSelected;
+
+                if (nextSelected != selected)
+                {
+                    if (nextSelected)
+                        selectedMods.Add(group.Name);
+                    else
+                        selectedMods.Remove(group.Name);
+                    entryScrollPositions[category] = Vector2.zero;
+                }
+
+                TooltipHandler.TipRegion(row, group.Name + "\n효과 선택 " + group.SelectedCount
+                    + " / 전체 항목 " + group.Count + "\n체크하면 오른쪽 목록에 이 모드의 항목이 표시됩니다.");
             }
 
             Widgets.EndScrollView();
             modScrollPositions[category] = scroll;
-            return GetSelectedMod(category, groups);
+            return selectedMods;
         }
 
-        private void DrawModChoice(Rect rect, int category, string key, string label,
-            int count, int selectedCount, string current)
+        private HashSet<string> GetSelectedMods(int category, List<ModGroupInfo> groups)
         {
-            bool isCurrent = string.Equals(key, current, StringComparison.Ordinal);
-            if (isCurrent)
-                Widgets.DrawBoxSolid(rect, new Color(0.08f, 0.26f, 0.28f, 0.95f));
-            string text = label + "  " + selectedCount + "/" + count;
-            if (Widgets.ButtonText(rect, text))
+            if (!selectedModsByCategory.TryGetValue(category, out HashSet<string> selectedMods))
             {
-                selectedModByCategory[category] = key;
-                entryScrollPositions[category] = Vector2.zero;
+                selectedMods = new HashSet<string>(StringComparer.Ordinal);
+                string defaultMod = groups.Any(x => x.Name == "Core")
+                    ? "Core"
+                    : groups.FirstOrDefault()?.Name;
+                if (!string.IsNullOrEmpty(defaultMod))
+                    selectedMods.Add(defaultMod);
+                selectedModsByCategory[category] = selectedMods;
             }
-            TooltipHandler.TipRegion(rect, label + "\n선택 " + selectedCount + " / 전체 " + count);
+
+            return selectedMods;
         }
 
-        private string GetSelectedMod(int category, List<ModGroupInfo> groups)
+        private static string GetSelectedModsLabel(HashSet<string> selectedMods)
         {
-            if (selectedModByCategory.TryGetValue(category, out string selected)
-                && (selected == AllModsKey || groups.Any(x => x.Name == selected)))
-                return selected;
-
-            selected = groups.Any(x => x.Name == "Core")
-                ? "Core"
-                : (groups.FirstOrDefault()?.Name ?? AllModsKey);
-            selectedModByCategory[category] = selected;
-            return selected;
+            if (selectedMods == null || selectedMods.Count == 0)
+                return "모드 미선택";
+            if (selectedMods.Count == 1)
+                return selectedMods.First();
+            return "선택 모드 " + selectedMods.Count + "개";
         }
 
         private Rect DrawListToolbar(Rect rect, int category, string scopeName,
@@ -1072,12 +1104,11 @@ namespace Lilly.CustomGene.UI
             Rect selectorRect = new Rect(workingRect.x, workingRect.y, selectorWidth, workingRect.height);
             Rect listRect = new Rect(selectorRect.xMax + 8f, workingRect.y,
                 Mathf.Max(0f, workingRect.width - selectorWidth - 8f), workingRect.height);
-            string selectedMod = DrawModSelector(selectorRect, category, groups);
+            HashSet<string> selectedMods = DrawModSelector(selectorRect, category, groups);
 
-            var scopedEntries = selectedMod == AllModsKey
-                ? entries
-                : entries.Where(x => string.Equals(x.Def.modContentPack?.Name ?? "Core",
-                    selectedMod, StringComparison.Ordinal)).ToList();
+            var scopedEntries = entries
+                .Where(x => selectedMods.Contains(x.Def.modContentPack?.Name ?? "Core"))
+                .ToList();
             int selectedCount = scopedEntries.Count(x => x.Setting.Enabled);
 
             Action<bool> bulkAction = new Action<bool>(select =>
@@ -1093,7 +1124,7 @@ namespace Lilly.CustomGene.UI
             });
 
             Rect scrollRect = DrawListToolbar(listRect, category,
-                selectedMod == AllModsKey ? "모든 모드" : selectedMod,
+                GetSelectedModsLabel(selectedMods),
                 scopedEntries.Count, selectedCount, bulkAction);
             var visibleEntries = scopedEntries
                 .Where(x => MatchesSelectionFilter(category, x.Setting.Enabled))
