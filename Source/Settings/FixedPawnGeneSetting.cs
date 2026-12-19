@@ -13,6 +13,7 @@ namespace Lilly.CustomGene.Settings
     {
         public string FixedPawnDefName;
         public bool OverrideXenotype;
+        public bool RestoreOriginalXenotype;
         public string XenotypeDefName;
         public List<string> GeneDefNames = new List<string>();
 
@@ -29,6 +30,7 @@ namespace Lilly.CustomGene.Settings
         {
             Scribe_Values.Look(ref FixedPawnDefName, "fixedPawnDefName");
             Scribe_Values.Look(ref OverrideXenotype, "overrideXenotype", false);
+            Scribe_Values.Look(ref RestoreOriginalXenotype, "restoreOriginalXenotype", false);
             Scribe_Values.Look(ref XenotypeDefName, "xenotypeDefName");
             Scribe_Collections.Look(ref GeneDefNames, "geneDefNames", LookMode.Value);
 
@@ -46,6 +48,7 @@ namespace Lilly.CustomGene.Settings
             return new FixedPawnGeneSetting(FixedPawnDefName)
             {
                 OverrideXenotype = OverrideXenotype,
+                RestoreOriginalXenotype = RestoreOriginalXenotype,
                 XenotypeDefName = XenotypeDefName,
                 GeneDefNames = GeneDefNames?.Where(x => !string.IsNullOrWhiteSpace(x))
                     .Distinct(StringComparer.Ordinal).ToList() ?? new List<string>()

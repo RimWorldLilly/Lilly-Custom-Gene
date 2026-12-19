@@ -508,6 +508,7 @@ namespace Lilly.CustomGene.UI
             FixedPawnGeneSetting setting = mod.Settings.GetFixedPawnGeneSetting(
                 selectedFixedPawnDef.defName, true);
             setting.OverrideXenotype = false;
+            setting.RestoreOriginalXenotype = true;
             mod.SaveSettingsOnly();
         }
 
@@ -516,6 +517,7 @@ namespace Lilly.CustomGene.UI
             FixedPawnGeneSetting setting = mod.Settings.GetFixedPawnGeneSetting(
                 selectedFixedPawnDef.defName, true);
             setting.OverrideXenotype = true;
+            setting.RestoreOriginalXenotype = false;
             setting.XenotypeDefName = xenotypeDefName ?? "";
             mod.SaveSettingsOnly();
         }

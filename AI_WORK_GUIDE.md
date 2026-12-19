@@ -301,3 +301,15 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `FixedPawnGeneSettingsWindow.DrawSourceModRow` must remain a complete method: after calculating `countText`, draw its label and tooltip, then close the method before declaring `DrawGeneChecklist`.
 - The GeneDef checklist renderer is `DrawGeneChecklist`; do not leave any former inline renderer fragments after `DrawXenotypeSelector`. The latter must end with `Widgets.EndScrollView()` and its own closing brace before `DrawGeneCheckboxRow`.
 - Keep the four panes in order: FixedPawnDef list, GeneDef provider mods, GeneDef checklist, XenotypeDef selector. The XenotypeDef pane's `변경 안함` option sets `OverrideXenotype=false` so original `xenotype` / `customXenotype` values are preserved.
+
+
+## Reapplying Fixed Pawn Generate stored pawns
+
+- The existing Mod Options button '기존 폰에 즉시 반영' runs GeneDefConfigurator.ReapplyAndRefreshExistingPawns() and then FixedPawnGenerateIntegration.ReapplyStoredPawns(out failedCount) when FPG is loaded.
+- Enumerate existing FPG pawns from the optional FixedPawnUtility.Manager object's private spawnedPawns dictionary via reflection. Snapshot the dictionary before applying changes; do not call GenerateFixedPawnWithDef or replace Pawn objects.
+- For each tracked pawn with a FixedPawnGeneSetting: if OverrideXenotype is enabled, apply the selected XenotypeDef through Pawn_GeneTracker.SetXenotype (or clear xenogenes for a legacy empty selection). If RestoreOriginalXenotype is enabled, restore the FixedPawnDef's original XenotypeDef or resolve/apply its named CustomXenotype. If the FixedPawnDef had no explicit xenotype, leave the pawn's naturally generated xenotype unchanged.
+- RestoreOriginalXenotype is separate from OverrideXenotype so a setting created only for extra genes does not unexpectedly reset a pawn's xenotype. Selecting '변경 안함' sets OverrideXenotype=false and RestoreOriginalXenotype=true; selecting a XenotypeDef sets the latter false.
+- Add the currently selected GeneDefs after any XenotypeDef replacement, using the same ApplyConfiguredGenes helper for generation and reapplication. Adding is idempotent and uses xenogenes.
+- Do not remove unchecked GeneDefs from existing pawns: the mod cannot reliably distinguish genes previously added by this setting from genes independently granted by Fixed Pawn Generate, another mod, or gameplay. Changing a XenotypeDef itself replaces the pawn's xenogenes while preserving endogenes.
+- Do not reapply FPG equipment, inventory, skills, traits, hediffs, appearance, names, relations, faction or custom worker behavior. The button changes only xenotype/gene state and current gene configuration caches.
+- Custom Xenotype restoration uses reflection against CharacterCardUtility.CustomXenotypesForReading, Pawn_GeneTracker.SetXenotypeDirect, ClearXenogenes, xenotypeName and iconDef. Resolve the custom definition and required members before clearing existing xenogenes; if the game API cannot be resolved, leave the pawn unchanged and log a warning.

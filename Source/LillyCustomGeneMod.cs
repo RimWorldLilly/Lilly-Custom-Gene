@@ -162,13 +162,25 @@ namespace Lilly.CustomGene
                 }
                 else
                 {
-                    Messages.Message("LillyCustomGene 보유 폰 " + refreshedCount
-                        + "명에게 현재 설정을 다시 적용했습니다.",
-                        MessageTypeDefOf.TaskCompletion, false);
+                    int fixedPawnUpdated = 0;
+                    int fixedPawnFailed = 0;
+                    bool hasFixedPawnGenerate = FixedPawnGenerateIntegration.IsAvailable;
+                    if (hasFixedPawnGenerate)
+                        fixedPawnUpdated = FixedPawnGenerateIntegration.ReapplyStoredPawns(out fixedPawnFailed);
+
+                    string message = "LillyCustomGene 보유 폰 " + refreshedCount
+                        + "명에게 현재 설정을 다시 적용했습니다.";
+                    if (hasFixedPawnGenerate)
+                        message += " Fixed Pawn Generate 보관 폰 " + fixedPawnUpdated
+                            + "명도 갱신했습니다.";
+                    if (fixedPawnFailed > 0)
+                        message += " 실패 " + fixedPawnFailed + "명 (자세한 내용은 로그 확인).";
+
+                    Messages.Message(message, MessageTypeDefOf.TaskCompletion, false);
                 }
             }
             TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 28f),
-                "현재 GeneDef 설정을 다시 적용하고, 기존 유전자 보유 폰의 유전자 캐시와 기분 생각을 즉시 갱신합니다. 선택 대상 중 유전자가 없는 폰에도 추가합니다.");
+                "현재 GeneDef 설정과 기존 LillyCustomGene 보유 폰의 캐시·기분 생각을 갱신합니다. Fixed Pawn Generate가 로드되어 있으면 보관 중인 폰에도 해당 FixedPawnDef의 유전자형 및 체크된 추가 유전자를 다시 적용합니다. 기존 장비·기술·특성·관계는 재생성하지 않습니다.");
             y += 34f;
 
             if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 32f), "유전자 효과 설정 열기"))

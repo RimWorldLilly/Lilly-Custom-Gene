@@ -1,3 +1,14 @@
+v1.10.88
+
+----------------------------------------
+
+1.10.88
+- Integrated Fixed Pawn Generate stored-pawn updates into the existing '기존 폰에 즉시 반영' action.
+- The action reapplies each tracked pawn's configured XenotypeDef, or restores the original FixedPawnDef XenotypeDef/custom xenotype after explicitly choosing '변경 안함', then adds its currently selected extra genes.
+- Existing pawns are updated in place; FPG equipment, skills, traits, relations, identity and other native pawn data are not regenerated.
+- Added persistent restore-original-xenotype intent so the button distinguishes a deliberate return to the FixedPawnDef's original xenotype from a default untouched setting.
+- Extra GeneDefs are added idempotently. Unchecking an extra gene does not remove it from an existing pawn, avoiding accidental deletion of genes granted by FPG or other mods.
+
 v1.9.87
 
 ----------------------------------------

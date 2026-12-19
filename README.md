@@ -83,3 +83,6 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes. The Fixed Paw
 - Xenotype overrides are applied to Fixed Pawn Generate's PawnGenerationRequest after its own request setup. Extra genes are applied after Fixed Pawn Generate's own forcedGenes processing.
 - Settings are stored by FixedPawnDef / GeneDef / XenotypeDef DefName and included in complete configuration presets. Abstract XML parent templates such as `PrecurePawnBase` are not listed; their concrete inherited child defs are.
 - Changes affect newly generated Fixed Pawn Generate pawns. Already generated unique pawns may be returned from Fixed Pawn Generate's cache and are not regenerated automatically.
+
+
+- The existing '기존 폰에 즉시 반영' button also updates already tracked Fixed Pawn Generate pawns in place: it applies the selected XenotypeDef, or restores the original FixedPawnDef XenotypeDef/custom xenotype after explicitly choosing '변경 안함', then adds currently checked extra genes. It does not regenerate the pawn or reapply unrelated FPG data such as equipment, skills, traits, relations or identity. Unchecking an extra gene does not remove it from an existing pawn because its origin cannot be distinguished safely from genes granted by other mods.
