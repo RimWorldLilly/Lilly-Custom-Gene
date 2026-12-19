@@ -11,6 +11,8 @@ namespace Lilly.CustomGene.Settings
     {
         public List<string> SelectedRaceDefNames = new List<string>();
         public List<string> SelectedXenotypeDefNames = new List<string>();
+        public List<string> CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };
+        private bool customXenotypeGenesInitialized = true;
         public List<GeneValueSetting> StatOffsets = new List<GeneValueSetting>();
         public List<GeneValueSetting> StatFactors = new List<GeneValueSetting>();
         public List<GeneValueSetting> Aptitudes = new List<GeneValueSetting>();
@@ -33,6 +35,13 @@ namespace Lilly.CustomGene.Settings
             base.ExposeData();
             Scribe_Collections.Look(ref SelectedRaceDefNames, "selectedRaceDefNames", LookMode.Value);
             Scribe_Collections.Look(ref SelectedXenotypeDefNames, "selectedXenotypeDefNames", LookMode.Value);
+            Scribe_Collections.Look(ref CustomXenotypeGeneDefNames, "customXenotypeGeneDefNames", LookMode.Value);
+            Scribe_Values.Look(ref customXenotypeGenesInitialized, "customXenotypeGenesInitialized", false);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && !customXenotypeGenesInitialized)
+            {
+                CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };
+                customXenotypeGenesInitialized = true;
+            }
             Scribe_Collections.Look(ref StatOffsets, "statOffsets", LookMode.Deep);
             Scribe_Collections.Look(ref StatFactors, "statFactors", LookMode.Deep);
             Scribe_Collections.Look(ref Aptitudes, "aptitudes", LookMode.Deep);
@@ -59,6 +68,11 @@ namespace Lilly.CustomGene.Settings
                 ?? new List<string>();
             SelectedXenotypeDefNames = source.SelectedXenotypeDefNames?.Where(x => x != null).ToList()
                 ?? new List<string>();
+            CustomXenotypeGeneDefNames = source.customXenotypeGenesInitialized
+                ? source.CustomXenotypeGeneDefNames?.Where(x => !string.IsNullOrWhiteSpace(x))
+                    .Distinct(StringComparer.Ordinal).ToList() ?? new List<string>()
+                : new List<string> { "LillyCustomGene" };
+            customXenotypeGenesInitialized = true;
             StatOffsets = CloneValues(source.StatOffsets);
             StatFactors = CloneValues(source.StatFactors);
             Aptitudes = CloneValues(source.Aptitudes);
@@ -129,6 +143,12 @@ namespace Lilly.CustomGene.Settings
         {
             SelectedRaceDefNames ??= new List<string>();
             SelectedXenotypeDefNames ??= new List<string>();
+            if (!customXenotypeGenesInitialized)
+            {
+                CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };
+                customXenotypeGenesInitialized = true;
+            }
+            CustomXenotypeGeneDefNames ??= new List<string>();
             StatOffsets ??= new List<GeneValueSetting>();
             StatFactors ??= new List<GeneValueSetting>();
             Aptitudes ??= new List<GeneValueSetting>();

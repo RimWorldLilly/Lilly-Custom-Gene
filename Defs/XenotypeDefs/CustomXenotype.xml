@@ -3,7 +3,7 @@
   <XenotypeDef MayRequire="Ludeon.RimWorld.Biotech">
     <defName>LillyCustomXenotype</defName>
     <label>Lilly Custom</label>
-    <description>A configurable xenotype using the Lilly Custom Gene.</description>
+    <description>A configurable xenotype whose genes can be selected in the Lilly Custom Gene mod options.</description>
     <descriptionShort>Lilly Custom</descriptionShort>
     <iconPath>UI/Icons/Xenotypes/Baseliner</iconPath>
     <inheritable>false</inheritable>

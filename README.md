@@ -5,11 +5,12 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 ## Features
 
 - Adds one custom GeneDef: LillyCustomGene.
-- Adds one custom XenotypeDef: LillyCustomXenotype.
+- Adds one custom XenotypeDef: LillyCustomXenotype, with an in-game gene-composition editor for selecting GeneDefs from every loaded mod.
 - Adds a permanent gene-linked mood thought for LillyCustomGene, configurable from Mod Options.
 - The mood thought can be enabled/disabled and its base mood effect value can be edited without restarting.
 - Select any loaded humanlike pawn race (ThingDef with race != null and race.Humanlike) as an automatic gene target.
 - Select any loaded XenotypeDef as an automatic gene target.
+- Select and persist the complete GeneDef list for LillyCustomXenotype in a searchable, mod-grouped window with bulk select/clear for current search results. The selected composition is applied to the XenotypeDef for newly generated pawns; existing pawns are not retroactively changed.
 - Race targets receive the gene as a xenogene after pawn generation.
 - Xenotype targets receive the gene in their XenotypeDef.genes list.
 - Prevents duplicate addition to pawns.
@@ -18,7 +19,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Reflects supported public numeric and Boolean fields on GeneDef.
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
-- Supports named XML presets for backing up, sharing and restoring the complete configuration.
+- Supports named XML presets for backing up, sharing and restoring the complete configuration, including the selected genes in LillyCustomXenotype.
 - Provides a manual '기존 폰에 즉시 반영' button to reapply GeneDef settings and refresh existing LillyCustomGene carriers and their caches during a loaded game.
 - Provides a '신체 부위 파괴 면역' effect category: select BodyPartDefs that must not become missing from injury damage on active LillyCustomGene carriers. Injuries still apply; already missing parts and surgical/direct removal are not restored or blocked.
 - Provides independent reset buttons for gene effects, target races and target xenotypes. Each reset affects only its own settings group and requires confirmation.

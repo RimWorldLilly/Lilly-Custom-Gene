@@ -70,6 +70,7 @@ namespace Lilly.CustomGene.Gene
             ApplyDefLists(gene, settings);
             ApplyMoodEffectSettings(gene, settings);
             ApplyXenotypeTargets(settings, gene);
+            ApplyCustomXenotypeGenes(settings);
             ApplyToExistingPawns(true);
         }
 
@@ -330,6 +331,29 @@ namespace Lilly.CustomGene.Gene
                     && !xenotype.genes.Contains(gene))
                     xenotype.genes.Add(gene);
             }
+        }
+
+        private static void ApplyCustomXenotypeGenes(CustomGeneSettings settings)
+        {
+            XenotypeDef customXenotype = DefDatabase<XenotypeDef>.GetNamedSilentFail("LillyCustomXenotype");
+            if (customXenotype == null)
+                return;
+
+            List<GeneDef> selectedGenes = new List<GeneDef>();
+            HashSet<string> seenDefNames = new HashSet<string>(StringComparer.Ordinal);
+            IEnumerable<string> selectedDefNames = settings.CustomXenotypeGeneDefNames
+                ?? Enumerable.Empty<string>();
+            foreach (string defName in selectedDefNames)
+            {
+                if (string.IsNullOrWhiteSpace(defName) || !seenDefNames.Add(defName))
+                    continue;
+
+                GeneDef gene = DefDatabase<GeneDef>.GetNamedSilentFail(defName);
+                if (gene != null)
+                    selectedGenes.Add(gene);
+            }
+
+            customXenotype.genes = selectedGenes;
         }
 
         private static void ApplyMoodEffectSettings(GeneDef gene, CustomGeneSettings settings)

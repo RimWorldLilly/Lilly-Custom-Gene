@@ -16,8 +16,8 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Implemented behavior
 
-- The options page has independent pickers for target pawn races and target xenotypes.
-- The Mod Options page has a '유전자 효과 설정 열기' launcher. All effect categories are hosted by the dedicated scrollable `GeneEffectSettingsWindow`; the main options page contains presets, targets and immediate reapply controls only.
+- The options page has independent pickers for target pawn races and target xenotypes, plus a separate `LillyCustomXenotype` gene-composition editor.
+- The main options page has a 'LillyCustomXenotype 유전자 구성 편집' launcher for the dedicated `XenotypeGenePickerWindow`, and a '유전자 효과 설정 열기' launcher for the dedicated `GeneEffectSettingsWindow`; the main options page contains presets, targets and reapply controls only.
 - The main options page has a '기존 폰에 즉시 반영' button. During a loaded game, it reapplies the current GeneDef configuration, applies selected race/xenotype targets to matching loaded pawns, refreshes existing gene carriers' gene and situational-thought caches, and reports the carrier count.
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
 - The gene-effect editor uses a fixed three-column layout from left to right: stat-category navigation, source-mod list, and selected entries. The category pane remains visible while browsing; selecting a category changes the middle and right panes rather than expanding an accordion. Global search automatically selects the first category containing a match.
@@ -26,7 +26,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - When a source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. In the All Mods view, the same controls apply to all entries matching the current global search across every provider. They do not override the selected/unselected display filter.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - The main options page has a preset-name field with Save and Load controls. Load opens a FloatMenu listing user presets; selecting one replaces the complete settings snapshot, then saves and reapplies it.
-- Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, all numeric/toggle/Boolean effect settings, protected BodyPartDefs and mood-effect settings.
+- Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, the `CustomXenotypeGeneDefNames` list, all numeric/toggle/Boolean effect settings, protected BodyPartDefs and mood-effect settings.
 - `GeneSettingsPresetManager` uses RimWorld Scribe for serialization, validates preset version and sanitizes names to prevent path traversal. A preset load rediscovers currently loaded Defs so new entries are appended with defaults while unavailable Defs remain harmlessly stored.
 - The final category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
 - The mood ThoughtDef uses `requiredGenes=LillyCustomGene`, `validWhileDespawned=true` and Baby/Child/Adult developmental stages. Its custom ThoughtWorker returns inactive when the setting is off or the configured value is zero.
@@ -50,11 +50,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Settings/CustomGeneSettings.cs | ModSettings persistence, snapshot copying and dynamic Def/field discovery |
 | Source/Settings/GeneSettingsPresetManager.cs | Versioned Scribe XML preset save/load and preset name validation |
 | Source/Settings/GeneValueSetting.cs | Serializable numeric, toggle and Boolean field settings |
-| Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, XenotypeDef integration, mood ThoughtDef configuration and pawn application |
+| Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, target XenotypeDef integration, LillyCustomXenotype composition, mood ThoughtDef configuration and pawn application |
 | Source/Gene/ThoughtWorker_CustomGeneMood.cs | Enables/disables the custom gene's permanent mood thought from Mod Settings |
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
+| Source/UI/XenotypeGenePickerWindow.cs | Searchable, mod-grouped GeneDef picker for the LillyCustomXenotype composition |
 | Source/UI/GeneEditorWindow.cs | Three-column gene-effect settings UI (category / source mod / selected entries), global search, per-category scroll/filter state, bulk selection controls, mood controls and numeric edit buffers |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
 | Defs/ThoughtDefs/CustomGeneThoughts.xml | The gene-linked permanent mood ThoughtDef |
@@ -191,3 +192,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 - `Defs/GeneDefs/CustomGene.xml` uses the vanilla Biotech Deathless gene icon through `<iconPath>UI/Icons/Genes/Gene_Deathless</iconPath>`.
 - Keep the icon path pointed at the vanilla Deathless gene texture; do not copy the copyrighted game texture into this repository.
+
+## LillyCustomXenotype gene composition
+
+- `CustomGeneSettings.CustomXenotypeGeneDefNames` stores the complete selected GeneDef DefName list for `LillyCustomXenotype`. It is Scribe-persisted and included in preset snapshot copy/load.
+- The list defaults to the XML baseline gene `LillyCustomGene`. The one-time `customXenotypeGenesInitialized` migration flag seeds that default when loading older ModSettings or preset files that do not contain the new field; an intentionally empty saved list remains empty.
+- `XenotypeGenePickerWindow` is launched separately from the existing target-Xenotype picker. It searches every loaded GeneDef by label, DefName, description, source mod and PackageId, groups results by source mod, and supports selecting/clearing all current search matches.
+- `GeneDefConfigurator.ApplyAll()` first restores/updates target-Xenotype baselines through `ApplyXenotypeTargets`, then replaces only `LillyCustomXenotype.genes` with the selected, currently resolvable GeneDefs from `CustomXenotypeGeneDefNames`. Unavailable DefNames are retained in settings so a temporarily disabled mod does not erase the selection.
+- This composition editor is independent from `SelectedXenotypeDefNames`, which still controls automatic addition of `LillyCustomGene` to other XenotypeDefs. Resetting target xenotypes or gene effects does not clear the custom xenotype's chosen composition.
+- The selected composition affects newly generated pawns using `LillyCustomXenotype`. It does not retrofit genes onto already existing pawns; do not imply otherwise in UI text.

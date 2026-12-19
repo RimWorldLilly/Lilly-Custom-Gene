@@ -44,7 +44,7 @@ namespace Lilly.CustomGene
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
 
-            float topHeight = 48f + 34f + 38f + 30f + 34f + 38f + 12f;
+            float topHeight = 48f + 34f + 38f + 30f + 38f + 34f + 38f + 12f;
             float bottomHeight = 76f;
             float requiredHeight = topHeight + bottomHeight;
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
@@ -114,6 +114,22 @@ namespace Lilly.CustomGene
             Widgets.Label(new Rect(0f, y, viewRect.width, 25f),
                 "선택 종족: " + raceCount + "개  |  선택 유전자형: " + xenotypeCount + "개");
             y += 30f;
+
+            int customXenotypeGeneCount = Settings.CustomXenotypeGeneDefNames.Count(name =>
+                DefDatabase<GeneDef>.GetNamedSilentFail(name) != null);
+            if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 32f),
+                "LillyCustomXenotype 유전자 구성 편집 (" + customXenotypeGeneCount + "개)"))
+            {
+                if (ModsConfig.BiotechActive
+                    && DefDatabase<XenotypeDef>.GetNamedSilentFail("LillyCustomXenotype") != null)
+                    Find.WindowStack.Add(new XenotypeGenePickerWindow(this));
+                else
+                    Messages.Message("Biotech가 활성화되어 있고 LillyCustomXenotype을 찾을 수 있어야 합니다.",
+                        MessageTypeDefOf.RejectInput, false);
+            }
+            TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 32f),
+                "LillyCustomXenotype에 포함할 유전자를 모드별로 선택합니다. 구성 변경은 새로 생성되는 해당 유전자형 폰부터 적용됩니다.");
+            y += 38f;
 
             if (Widgets.ButtonText(new Rect(0f, y, viewRect.width, 28f), "기존 폰에 즉시 반영"))
             {

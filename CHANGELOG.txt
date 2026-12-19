@@ -1,3 +1,13 @@
+v1.2.68
+
+----------------------------------------
+
+1.2.68
+- Added a dedicated LillyCustomXenotype gene-composition window that searches all loaded GeneDefs, groups them by source mod, and supports search-result bulk select/clear.
+- Persisted the selected GeneDef DefNames in ModSettings and preset snapshots, with migration that keeps the original LillyCustomGene as the default for older settings and presets.
+- Applied the selected composition to LillyCustomXenotype.genes independently from the existing automatic target-Xenotype LillyCustomGene injection.
+- Clarified that the edited composition applies to newly generated pawns and does not retroactively change existing pawns.
+
 v1.2.67
 
 ----------------------------------------
