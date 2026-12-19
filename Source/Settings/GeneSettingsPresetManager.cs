@@ -31,6 +31,9 @@ namespace Lilly.CustomGene.Settings
             public List<GeneToggleSetting> Toggles = new List<GeneToggleSetting>();
             public bool MoodEffectEnabled;
             public float MoodEffectValue = 1000f;
+            public int BiostatCpx;
+            public int BiostatMet = 10;
+            public int BiostatArc;
 
             public void ExposeData()
             {
@@ -40,6 +43,9 @@ namespace Lilly.CustomGene.Settings
                 Scribe_Collections.Look(ref Toggles, "toggles", LookMode.Deep);
                 Scribe_Values.Look(ref MoodEffectEnabled, "moodEffectEnabled", true);
                 Scribe_Values.Look(ref MoodEffectValue, "moodEffectValue", 1000f);
+                Scribe_Values.Look(ref BiostatCpx, "biostatCpx", 0);
+                Scribe_Values.Look(ref BiostatMet, "biostatMet", 10);
+                Scribe_Values.Look(ref BiostatArc, "biostatArc", 0);
             }
         }
 
@@ -301,6 +307,9 @@ namespace Lilly.CustomGene.Settings
                 case 13:
                     preset.MoodEffectEnabled = settings.MoodEffectEnabled;
                     preset.MoodEffectValue = settings.MoodEffectValue;
+                    preset.BiostatCpx = settings.BiostatCpx;
+                    preset.BiostatMet = settings.BiostatMet;
+                    preset.BiostatArc = settings.BiostatArc;
                     break;
             }
             return preset;
@@ -326,6 +335,9 @@ namespace Lilly.CustomGene.Settings
                 case 13:
                     target.MoodEffectEnabled = preset.MoodEffectEnabled;
                     target.MoodEffectValue = preset.MoodEffectValue;
+                    target.BiostatCpx = preset.BiostatCpx;
+                    target.BiostatMet = preset.BiostatMet;
+                    target.BiostatArc = preset.BiostatArc;
                     break;
             }
         }
