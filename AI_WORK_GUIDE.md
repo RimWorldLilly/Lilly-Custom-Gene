@@ -30,7 +30,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Every gene-effect category subwindow also has its own preset-name field with Save and Load controls. Its files are stored under `Config/Lilly Custom Gene/Presets/Subwindows/<category>/`; loading affects only that category and immediately saves/reapplies the resulting GeneDef configuration. These category presets remain separate from full-configuration presets.
 - Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, the `CustomXenotypeGeneDefNames` list, all numeric/toggle/Boolean effect settings, protected BodyPartDefs and mood-effect settings.
 - `GeneSettingsPresetManager` uses RimWorld Scribe for serialization, validates preset version and sanitizes names to prevent path traversal. A preset load rediscovers currently loaded Defs so new entries are appended with defaults while unavailable Defs remain harmlessly stored.
-- The final category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
+- The final category is now "생체 통계 및 기분 효과". It edits the GeneDef integer fields `biostatCpx`, `biostatMet` and `biostatArc` (defaults 0 / 10 / 0), as well as the gene-linked situational ThoughtDef. The mood toggle enables/disables the thought; its numeric setting is written to the first stage `baseMoodEffect`.
 - The mood ThoughtDef uses `requiredGenes=LillyCustomGene`, `validWhileDespawned=true` and Baby/Child/Adult developmental stages. Its custom ThoughtWorker returns inactive when the setting is off or the configured value is zero.
 - Applying mood settings clears GeneDef's cached description and invalidates each gene carrier's situational-thought cache, so the gene tooltip and Needs mood thoughts update during play.
 - Pawn race targets are discovered from DefDatabase<ThingDef> where ThingDef.race is not null and ThingDef.race.Humanlike is true. Non-humanlike animals and mechanoids are excluded because they do not consistently use the human gene tracker.
@@ -78,6 +78,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Race-targeted genes are added as xenogenes (AddGene(gene, true)). XenotypeDef targets use the game's native XenotypeDef gene application behavior.
 - Reflected numeric fields are public float and int instance fields; reflected Boolean fields have a separate use-override switch and value switch.
 - The mood ThoughtDef is defined in Defs/ThoughtDefs/CustomGeneThoughts.xml and is gated by Biotech. Keep its defName synchronized with GeneDefConfigurator.MoodThoughtDefName and its requiredGenes entry synchronized with the custom GeneDef.
+- The biostat settings are dedicated integer ModSettings fields, applied directly to the public GeneDef integer fields after restoring the original GeneDef baseline. Their defaults match `CustomGene.xml` (0 / 10 / 0). Do not also expose these fields in `NumericGeneFields`; `EnsureDefaults` migrates enabled legacy generic entries and removes the three keys from that list.
 - The mood option writes the configured value directly to ThoughtStage.baseMoodEffect (not MoodMultiplier), so GeneDef.DescriptionFull can display the actual value. Disabled/zero values set the stage to 0 and the custom ThoughtWorker returns Inactive to avoid a visible "+0" thought.
 - Preset snapshots are deep-copied; do not share mutable list entries between live settings and the serialized snapshot.
 - Dynamic Def lists initialize once per process after core Defs become available. The discovery-complete flag is intentionally not saved, so each game launch discovers new Defs contributed by the active mod list.
@@ -98,7 +99,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - `TargetDefPickerWindow` reserves a 40-pixel footer for the built-in bottom close button. Do not extend its checkbox scroll rectangle into this footer.
 - Gene effect configuration is opened from Mod Options in its own scrollable `GeneEffectSettingsWindow`.
 - The editor's three columns are ordered left-to-right as '스텟 카테고리' → '모드 목록' → '선택 항목'. The left category list is always visible; Def-backed categories show the provider mods in the middle and only the chosen provider's rows on the right.
-- GeneDef numeric/Boolean fields and the mood setting use 'Lilly Custom Gene' as the sole middle-column entry, keeping the three-column layout consistent even when the data is not supplied by other mods.
+- GeneDef numeric/Boolean fields and the combined biostat/mood category use 'Lilly Custom Gene' as the sole middle-column entry, keeping the three-column layout consistent even when the data is not supplied by other mods.
 
 ## Search helper maintenance note
 
@@ -128,8 +129,8 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Independent reset controls
 
-- `CustomGeneSettings.ResetEffectSettingsToDefaults()` resets every effect list and mood setting while preserving both target-selection lists. It then rediscovers loaded Defs so the lists remain populated with defaults.
-- The '스탯 초기화' button is in the gene-effect editor header. It resets StatDef offsets/factors, aptitudes, capacities, damage factors, GeneDef numeric/Boolean overrides, needs, Hediff immunity/prevention, abilities and mood configuration.
+- `CustomGeneSettings.ResetEffectSettingsToDefaults()` resets every effect list, all three biostat values (0 / 10 / 0), and mood settings while preserving both target-selection lists. It then rediscovers loaded Defs so the lists remain populated with defaults.
+- The '스탯 초기화' button is in the gene-effect editor header. It resets StatDef offsets/factors, aptitudes, capacities, damage factors, generic GeneDef numeric/Boolean overrides, the three biostat values, needs, Hediff immunity/prevention, abilities and mood configuration.
 - '종족 초기화' clears only `SelectedRaceDefNames`; '유전자형 초기화' clears only `SelectedXenotypeDefNames`.
 - Every reset asks for confirmation and saves/reapplies immediately. Existing `LillyCustomGene` instances on pawns are deliberately not removed. Resetting the settings does not delete preset files.
 
@@ -189,7 +190,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The three panes are ordered left-to-right: '스텟 카테고리' → '모드 목록' → '선택 항목'.
 - `GeneEffectSettingsUI.DrawCategorySelector` renders the left navigation list; selecting a row changes the current category and does not collapse or hide the category list.
 - `DrawCategoryBody` renders the selected category in the remaining width. Def-backed list methods draw their source-mod selector in the middle and the filtered entry list on the right.
-- `DrawBuiltInModColumn` displays the sole 'Lilly Custom Gene' provider for GeneDef numeric fields, GeneDef Boolean fields and the mood effect, preserving the same three-pane arrangement when no external Def provider exists.
+- `DrawBuiltInModColumn` displays the sole 'Lilly Custom Gene' provider for GeneDef numeric fields, GeneDef Boolean fields and the combined biostat/mood settings, preserving the same three-pane arrangement when no external Def provider exists.
 - The three-column work area uses the height remaining in the window after the top controls, with an 8-pixel bottom inset; do not add a fixed height or the old `Categories.Length * HeaderHeight` accordion height calculation back.
 - Search continues to select the first category with matches. Each category preserves its own mod selection, filter and entry scroll position; the left category pane has its own scroll state.
 
@@ -228,7 +229,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## Independent effect subwindow presets
 
-- Category IDs 0-13 map to the stable folders `StatOffsets`, `StatFactors`, `Aptitudes`, `CapacityOffsets`, `DamageFactors`, `NumericGeneFields`, `BooleanGeneFields`, `EnabledNeeds`, `DisabledNeeds`, `ImmuneHediffs`, `PreventHediffs`, `Abilities`, `ProtectedBodyParts` and `MoodEffect`. Keep this order synchronized with `GeneEffectSettingsUI.Categories`.
+- Category IDs 0-13 map to the stable folders `StatOffsets`, `StatFactors`, `Aptitudes`, `CapacityOffsets`, `DamageFactors`, `NumericGeneFields`, `BooleanGeneFields`, `EnabledNeeds`, `DisabledNeeds`, `ImmuneHediffs`, `PreventHediffs`, `Abilities`, `ProtectedBodyParts` and `MoodEffect`. Category 13 is labelled "생체 통계 및 기분 효과"; retain the legacy `MoodEffect` folder so old subwindow presets remain available. Its snapshot stores three biostat values and both mood fields. Keep this order synchronized with `GeneEffectSettingsUI.Categories`.
 - `GeneSettingsPresetManager.GetCategoryPresetNames`, `TrySaveCategory` and `TryLoadCategory` manage XML files under `Config/Lilly Custom Gene/Presets/Subwindows/<folder>/`. Do not mix these files with root-level whole-configuration presets.
 - A category snapshot contains only the corresponding list or mood scalar fields. Numeric lists retain both Enabled and Value; Boolean gene fields retain UseOverride and Value; toggle lists retain Enabled.
 - Loading a category preset merges entries by DefName/field key into the existing settings list. It updates only matching entries and appends saved entries that are not currently present, while retaining current entries omitted by an older preset. New definitions from currently loaded mods therefore retain their default/current settings.
@@ -317,7 +318,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 
 ## About.xml feature overview
 
-- Keep the About.xml description in Korean and understandable to players who do not know Def or C# terminology. Organize it by: added content, application targets, LillyCustomXenotype composition, all 14 gene-effect categories, immunity/prevention/body-part caveats, statistic preview limitations, full and per-category presets, independent reset groups, existing-pawn reapplication, optional Fixed Pawn Generate integration and compatibility.
+- Keep the About.xml description in Korean and understandable to players who do not know Def or C# terminology. Organize it by: added content, application targets, LillyCustomXenotype composition, all 14 gene-effect categories (including the combined biostat/mood category), immunity/prevention/body-part caveats, statistic preview limitations, full and per-category presets, independent reset groups, existing-pawn reapplication, optional Fixed Pawn Generate integration and compatibility.
 - Explain separately that race targets apply LillyCustomGene to generated and existing matching humanlike pawns, XenotypeDef targets add the gene to the selected xenotype and matching existing pawns, and LillyCustomXenotype's chosen gene composition affects newly generated pawns of that xenotype.
 - The '기존 폰에 즉시 반영' button refreshes existing LillyCustomGene carriers and, when FPG is loaded, updates tracked FPG pawns in place with the configured XenotypeDef/original XenotypeDef or custom xenotype and selected extra genes. It does not regenerate FPG equipment, skills, traits, names, relations or other pawn data. It does not delete unchecked extra genes from existing pawns.
 - Keep the preview limitation explicit: only configured StatDef offsets/factors and PawnCapacityDef values are compared. It is not a complete simulation of every gene effect.
