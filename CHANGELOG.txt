@@ -1,8 +1,8 @@
-v1.10.91
+v1.10.102
 
 ----------------------------------------
 
-1.10.91
+1.10.102
 - Renamed the final effect category to '생체 통계 및 기분 효과' and added integer controls for biostatCpx, biostatMet and biostatArc alongside the existing mood controls.
 - Persisted the three biostat values in ModSettings, full presets and category presets; retained the old MoodEffect preset folder for compatibility.
 - Migrated enabled legacy biostat entries out of the generic GeneDef numeric list to prevent duplicate editing, preserving previously configured values.
