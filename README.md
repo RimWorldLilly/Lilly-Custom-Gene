@@ -21,6 +21,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 - Supports enabling and disabling NeedDef entries independently, with both lists persisted in ModSettings.
 - Saves configuration through RimWorld ModSettings.
 - Supports named XML presets for backing up, sharing and restoring the complete configuration, including the selected genes in LillyCustomXenotype.
+- Adds independent named presets to every gene-effect subwindow. Each category saves and loads only its own selections and numeric values; the existing full-configuration preset remains separate.
 - Provides a manual '기존 폰에 즉시 반영' button to reapply GeneDef settings and refresh existing LillyCustomGene carriers and their caches during a loaded game.
 - Provides a '신체 부위 파괴 면역' effect category: select BodyPartDefs that must not become missing from injury damage on active LillyCustomGene carriers. Injuries still apply; already missing parts and surgical/direct removal are not restored or blocked.
 - Provides independent reset buttons for gene effects, target races and target xenotypes. Each reset affects only its own settings group and requires confirmation.
@@ -47,6 +48,6 @@ Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and
 - The custom gene is not randomly selected by the game (selectionWeight=0, canGenerateInGeneSet=false).
 - Definition options are discovered after core Defs load. Restart after changing the active mod list to refresh available options. Existing pawns are checked every 250 game ticks.
 
-User presets are stored in `Config/Lilly Custom Gene/Presets` and include target selections, all gene-effect options and the mood-effect settings. Saving an existing name overwrites that preset.
+User presets are stored in `Config/Lilly Custom Gene/Presets`. Full-configuration presets are stored at the root and include targets plus all settings. Each effect subwindow has an independent preset folder under `Subwindows`, and loading one changes only that category. Saving an existing name overwrites that preset.
 
 See AI_WORK_GUIDE.md for implementation details and handoff notes.

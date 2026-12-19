@@ -1,3 +1,12 @@
+v1.3.71
+
+----------------------------------------
+
+1.3.71
+- Added independent named save/load presets to all 14 gene-effect subwindows, including numeric, toggle, Boolean and mood settings.
+- Stored each subwindow's presets separately from full-configuration presets; loading one category does not change other categories or target selections.
+- Merged preset entries by DefName/field key so newly loaded definitions remain available, and refreshed numeric input buffers after loading.
+
 v1.2.70
 
 ----------------------------------------

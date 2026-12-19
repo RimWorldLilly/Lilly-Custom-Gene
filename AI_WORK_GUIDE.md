@@ -27,6 +27,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - When a source mod is selected, the bulk controls select or clear entries matching the current global search for that mod. In the All Mods view, the same controls apply to all entries matching the current global search across every provider. They do not override the selected/unselected display filter.
 - Effect changes are detected during drawing and trigger `SaveAndApply` once after the outer settings scroll view has ended.
 - The main options page has a preset-name field with Save and Load controls. Load opens a FloatMenu listing user presets; selecting one replaces the complete settings snapshot, then saves and reapplies it.
+- Every gene-effect category subwindow also has its own preset-name field with Save and Load controls. Its files are stored under `Config/Lilly Custom Gene/Presets/Subwindows/<category>/`; loading affects only that category and immediately saves/reapplies the resulting GeneDef configuration. These category presets remain separate from full-configuration presets.
 - Presets are versioned XML files under `GenFilePaths.ConfigFolderPath/Lilly Custom Gene/Presets`. They include selected race/xenotype DefNames, the `CustomXenotypeGeneDefNames` list, all numeric/toggle/Boolean effect settings, protected BodyPartDefs and mood-effect settings.
 - `GeneSettingsPresetManager` uses RimWorld Scribe for serialization, validates preset version and sanitizes names to prevent path traversal. A preset load rediscovers currently loaded Defs so new entries are appended with defaults while unavailable Defs remain harmlessly stored.
 - The final category, "기본 기분 효과", controls a gene-linked situational ThoughtDef. The option toggle enables/disables it; the numeric setting is written to the ThoughtDef's first stage `baseMoodEffect`.
@@ -220,3 +221,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - If a StatDef has no category, put it in the fallback '기타' group. Search matches both the stat label/DefName/mod/description and its category label/DefName.
 - Each effect type (offset or factor) keeps its own independent expanded/collapsed state by category key. Category headers show enabled/total matching entries; the global All/Selected/Unselected filter continues to affect only displayed rows.
 - Keep existing checkbox → numeric field → stat name row order, click-to-toggle label behavior, numeric buffers, tooltip details, bulk selection scope and SaveAndApply flow. No persistent settings schema change is needed.
+
+## Independent effect subwindow presets
+
+- Category IDs 0-13 map to the stable folders `StatOffsets`, `StatFactors`, `Aptitudes`, `CapacityOffsets`, `DamageFactors`, `NumericGeneFields`, `BooleanGeneFields`, `EnabledNeeds`, `DisabledNeeds`, `ImmuneHediffs`, `PreventHediffs`, `Abilities`, `ProtectedBodyParts` and `MoodEffect`. Keep this order synchronized with `GeneEffectSettingsUI.Categories`.
+- `GeneSettingsPresetManager.GetCategoryPresetNames`, `TrySaveCategory` and `TryLoadCategory` manage XML files under `Config/Lilly Custom Gene/Presets/Subwindows/<folder>/`. Do not mix these files with root-level whole-configuration presets.
+- A category snapshot contains only the corresponding list or mood scalar fields. Numeric lists retain both Enabled and Value; Boolean gene fields retain UseOverride and Value; toggle lists retain Enabled.
+- Loading a category preset merges entries by DefName/field key into the existing settings list. It updates only matching entries and appends saved entries that are not currently present, while retaining current entries omitted by an older preset. New definitions from currently loaded mods therefore retain their default/current settings.
+- After a preset load, clear that category's numeric edit buffers before calling `LillyCustomGeneMod.SaveAndApply()` so stale text-field buffers cannot overwrite loaded values on the next GUI frame.
+- The existing full-configuration preset behavior and file format remain unchanged.

@@ -23,6 +23,8 @@ namespace Lilly.CustomGene.UI
         private readonly Dictionary<int, int> selectionFilterByCategory = new Dictionary<int, int>();
         private readonly Dictionary<string, bool> expandedStatCategories =
             new Dictionary<string, bool>(StringComparer.Ordinal);
+        private readonly Dictionary<int, string> categoryPresetNameBuffers =
+            new Dictionary<int, string>();
         private string searchText = "";
         private string previousSearchText = "";
         private int expandedCategory = 0;
@@ -80,6 +82,7 @@ namespace Lilly.CustomGene.UI
             categoryScrollPosition = Vector2.zero;
             selectionFilterByCategory.Clear();
             expandedStatCategories.Clear();
+            categoryPresetNameBuffers.Clear();
             numericBuffers.Clear();
             searchText = "";
             previousSearchText = "";
@@ -193,6 +196,7 @@ namespace Lilly.CustomGene.UI
 
         private void DrawCategoryBody(Rect rect, int category)
         {
+            rect = DrawCategoryPresetControls(rect, category);
             switch (category)
             {
                 case 0:
@@ -253,6 +257,103 @@ namespace Lilly.CustomGene.UI
             }
         }
 
+        private Rect DrawCategoryPresetControls(Rect rect, int category)
+        {
+            const float rowHeight = 26f;
+            const float labelWidth = 66f;
+            const float buttonWidth = 72f;
+            const float gap = 5f;
+
+            Widgets.Label(new Rect(rect.x, rect.y, labelWidth, rowHeight), "서브창 프리셋");
+            Rect saveButtonRect = new Rect(rect.xMax - buttonWidth * 2f - gap, rect.y, buttonWidth, rowHeight);
+            Rect loadButtonRect = new Rect(rect.xMax - buttonWidth, rect.y, buttonWidth, rowHeight);
+            Rect nameRect = new Rect(rect.x + labelWidth + gap, rect.y,
+                Mathf.Max(80f, saveButtonRect.x - rect.x - labelWidth - gap * 2f), rowHeight);
+
+            if (!categoryPresetNameBuffers.TryGetValue(category, out string presetName))
+                presetName = string.Empty;
+            GUI.SetNextControlName("LillyCustomGene_CategoryPresetName_" + category);
+            categoryPresetNameBuffers[category] = Widgets.TextField(nameRect, presetName);
+            TooltipHandler.TipRegion(nameRect, "현재 서브창 설정을 저장할 프리셋 이름");
+
+            if (Widgets.ButtonText(saveButtonRect, "저장"))
+                SaveCategoryPreset(category);
+            if (Widgets.ButtonText(loadButtonRect, "불러오기"))
+                OpenCategoryPresetMenu(category);
+
+            return new Rect(rect.x, rect.y + rowHeight + 7f, rect.width,
+                Mathf.Max(0f, rect.height - rowHeight - 7f));
+        }
+
+        private void SaveCategoryPreset(int category)
+        {
+            string requestedName = categoryPresetNameBuffers.TryGetValue(category, out string name)
+                ? name : string.Empty;
+            if (GeneSettingsPresetManager.TrySaveCategory(category, mod.Settings, requestedName,
+                out string savedName, out string error))
+            {
+                categoryPresetNameBuffers[category] = savedName;
+                Messages.Message("'" + Categories[category] + "' 프리셋을 저장했습니다: " + savedName,
+                    MessageTypeDefOf.TaskCompletion, false);
+            }
+            else
+            {
+                Messages.Message(error, MessageTypeDefOf.RejectInput, false);
+            }
+        }
+
+        private void OpenCategoryPresetMenu(int category)
+        {
+            List<string> names = GeneSettingsPresetManager.GetCategoryPresetNames(category, out string error);
+            if (!string.IsNullOrEmpty(error))
+            {
+                Messages.Message(error, MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+            if (names.Count == 0)
+            {
+                Messages.Message("'" + Categories[category] + "'에 저장된 프리셋이 없습니다.",
+                    MessageTypeDefOf.RejectInput, false);
+                return;
+            }
+
+            List<FloatMenuOption> options = names.Select(name => new FloatMenuOption(name, () =>
+            {
+                if (GeneSettingsPresetManager.TryLoadCategory(category, name, mod.Settings, out string loadError))
+                {
+                    categoryPresetNameBuffers[category] = name;
+                    ResetNumericBuffersForCategory(category);
+                    mod.SaveAndApply();
+                    Messages.Message("'" + Categories[category] + "' 프리셋을 불러왔습니다: " + name,
+                        MessageTypeDefOf.TaskCompletion, false);
+                }
+                else
+                {
+                    Messages.Message(loadError, MessageTypeDefOf.RejectInput, false);
+                }
+            })).ToList();
+
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        private void ResetNumericBuffersForCategory(int category)
+        {
+            string prefix = category + ":";
+            foreach (string key in numericBuffers.Keys
+                .Where(key => key.StartsWith(prefix, StringComparison.Ordinal)).ToList())
+                numericBuffers.Remove(key);
+
+            if (category == 5)
+            {
+                foreach (string key in numericBuffers.Keys
+                    .Where(key => key.StartsWith("gene:", StringComparison.Ordinal)).ToList())
+                    numericBuffers.Remove(key);
+            }
+            else if (category == 13)
+            {
+                numericBuffers.Remove("mood-effect-value");
+            }
+        }
         private int FindFirstCategoryWithMatches()
         {
             for (int i = 0; i < Categories.Length; i++)
