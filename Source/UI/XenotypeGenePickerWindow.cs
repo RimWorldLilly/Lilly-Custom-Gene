@@ -72,7 +72,12 @@ namespace Lilly.CustomGene.UI
             Widgets.DrawMenuSection(inRect);
             Rect area = inRect.ContractedBy(8f);
 
-            Widgets.Label(new Rect(area.x, area.y, area.width, 26f), "LillyCustomXenotype - 유전자 구성");
+            Widgets.Label(new Rect(area.x, area.y, area.width - 116f, 26f), "LillyCustomXenotype - 유전자 구성");
+            Rect statsButtonRect = new Rect(area.xMax - 108f, area.y, 108f, 25f);
+            if (Widgets.ButtonText(statsButtonRect, "통계 보기"))
+                Find.WindowStack.Add(new XenotypeGeneStatsWindow(mod));
+            TooltipHandler.TipRegion(statsButtonRect,
+                "현재 선택된 모든 유전자가 변경하는 스탯, 신체 능력, 면역, 욕구, 특성, 능력, 행동 및 기타 효과를 확인합니다. 기본폰을 사용하지 않습니다.");
             Widgets.Label(new Rect(area.x, area.y + 25f, area.width, 22f),
                 "왼쪽에서 모드를 선택하면 오른쪽에 해당 모드의 유전자만 표시됩니다.");
 
