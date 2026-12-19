@@ -155,6 +155,7 @@ namespace Lilly.CustomGene.UI
             AddAgeAndResourceEffects(genes);
             AddSpecialFlags(genes);
             AddAppearanceEffects(genes);
+            AddSelectionAndGeneRules(genes);
             AddConditionalAndCustomEffects(genes);
             AddBiostatEffects(genes);
 
@@ -751,6 +752,65 @@ namespace Lilly.CustomGene.UI
             }
 
             AddSection("외형 및 렌더링", lines);
+        }
+
+        private void AddSelectionAndGeneRules(List<GeneDef> genes)
+        {
+            List<EffectLine> lines = new List<EffectLine>();
+            foreach (GeneDef gene in genes)
+            {
+                string source = GeneTitle(gene);
+                if (gene.prerequisite != null)
+                    lines.Add(MakeLine("필수 선행 유전자: " + GeneTitle(gene.prerequisite),
+                        "이 유전자는 지정된 선행 유전자가 있어야 정상적으로 선택될 수 있습니다.", source));
+                if (gene.exclusionTags != null && gene.exclusionTags.Count > 0)
+                    lines.Add(MakeLine("동시 선택 제외 태그: " + string.Join(", ", gene.exclusionTags),
+                        "같은 exclusionTags를 공유하는 유전자와 함께 선택되지 않도록 하는 규칙입니다.", source));
+                if (gene.endogeneCategory != EndogeneCategory.None)
+                    lines.Add(MakeLine("유전자 유형: " + gene.endogeneCategory,
+                        "내인성/이종성 유전자 분류 설정입니다.", source));
+                if (!Mathf.Approximately(gene.selectionWeight, 1f))
+                    lines.Add(MakeLine("기본 선택 가중치: " + FormatNumber(gene.selectionWeight),
+                        "유전자 무작위 선택 가중치입니다. 선택된 유전자 조합의 스탯 수치가 아니라 생성·선택 규칙입니다.", source));
+                if (!gene.canGenerateInGeneSet)
+                    lines.Add(MakeLine("무작위 유전자 집합 생성 제외",
+                        "canGenerateInGeneSet=false", source));
+                if (gene.randomChosen)
+                    lines.Add(MakeLine("무작위 선택 규칙 강제",
+                        "randomChosen=true", source));
+                if (!Mathf.Approximately(gene.marketValueFactor, 1f))
+                    lines.Add(MakeLine("시장 가치 배율: " + FormatMultiplier(gene.marketValueFactor),
+                        "GeneDef.marketValueFactor. 같은 유전자들끼리 임의 합산하지 않고 원본 유전자별로 표시합니다.", source));
+                if (!Mathf.Approximately(gene.selectionWeightFactorDarkSkin, 1f))
+                    lines.Add(MakeLine("어두운 피부 선택 가중치: " + FormatMultiplier(gene.selectionWeightFactorDarkSkin),
+                        "selectionWeightFactorDarkSkin", source));
+                if (!Mathf.Approximately(gene.selectionWeightCultist, 1f))
+                    lines.Add(MakeLine("컬티스트 선택 가중치: " + FormatMultiplier(gene.selectionWeightCultist),
+                        "selectionWeightCultist", source));
+                if (gene.symbolPack != null)
+                    lines.Add(MakeLine("유전자 심볼 팩: " + gene.symbolPack,
+                        "GeneDef.symbolPack", source));
+
+                if (!string.IsNullOrWhiteSpace(gene.labelShortAdj))
+                    lines.Add(MakeLine("짧은 수식 이름: " + gene.labelShortAdj, null, source));
+                if (gene.displayCategory != null)
+                    lines.Add(MakeLine("표시 카테고리: " + gene.displayCategory.LabelCap
+                        + " / 정렬 순서 " + FormatNumber(gene.displayOrderInCategory),
+                        "GeneDef 목록에서의 표시 분류 및 정렬 설정입니다.", source));
+                if (!string.IsNullOrWhiteSpace(gene.iconPath))
+                    lines.Add(MakeLine("유전자 아이콘 경로: " + gene.iconPath, null, source));
+                if (gene.resourceGizmoType != null)
+                    lines.Add(MakeLine("자원 표시 장치 유형: " + gene.resourceGizmoType.FullName,
+                        "유전자 자원 표시 장치 클래스입니다.", source));
+                if (gene.showGizmoOnWorldView)
+                    lines.Add(MakeLine("월드 화면에서 자원 표시 장치 표시", null, source));
+                if (gene.showGizmoWhenDrafted)
+                    lines.Add(MakeLine("전투 명령 상태에서 자원 표시 장치 표시", null, source));
+                if (gene.showGizmoOnMultiSelect)
+                    lines.Add(MakeLine("다중 선택 시 자원 표시 장치 표시", null, source));
+            }
+
+            AddSection("유전자 분류·생성·표시 규칙", lines);
         }
 
         private void AddConditionalAndCustomEffects(List<GeneDef> genes)
