@@ -865,9 +865,10 @@ namespace Lilly.CustomGene.UI
 
             y += 36f;
             const float valueWidth = 120f;
-            Widgets.Label(new Rect(rect.x, y, Mathf.Max(80f, rect.width - valueWidth - 12f), 26f),
-                "기분 효과 수치");
-            Rect valueRect = new Rect(rect.xMax - valueWidth, y, valueWidth, 26f);
+            Rect valueRect = new Rect(rect.x, y, valueWidth, 26f);
+            Rect valueLabelRect = new Rect(valueRect.xMax + 8f, y,
+                Mathf.Max(0f, rect.xMax - valueRect.xMax - 8f), 26f);
+            Widgets.Label(valueLabelRect, "기분 효과 수치");
             const string bufferKey = "mood-effect-value";
             if (!numericBuffers.TryGetValue(bufferKey, out string buffer))
                 buffer = settings.MoodEffectValue.ToString("0.###", CultureInfo.InvariantCulture);
@@ -993,10 +994,10 @@ namespace Lilly.CustomGene.UI
                 GeneBoolFieldSetting entry = visible[i];
                 Rect row = new Rect(0f, i * rowHeight, viewRect.width, 26f);
 
+                // Keep both Boolean controls before the field name:
+                // [override checkbox] [value checkbox] [True/False] [field name].
                 bool use = entry.UseOverride;
-                Widgets.Checkbox(row.x, row.y + 1f, ref use, 24f);
-                Widgets.Label(new Rect(row.x + 30f, row.y,
-                    Mathf.Max(0f, row.width - valueWidth - 38f), row.height), entry.FieldName);
+                Widgets.Checkbox(row.x + 2f, row.y + 1f, ref use, 24f);
                 if (use != entry.UseOverride)
                 {
                     entry.UseOverride = use;
@@ -1004,10 +1005,15 @@ namespace Lilly.CustomGene.UI
                 }
 
                 bool value = entry.Value;
-                Rect valueRect = new Rect(row.xMax - valueWidth, row.y, valueWidth, row.height);
-                Widgets.Checkbox(valueRect.x, valueRect.y + 1f, ref value, 24f);
-                Widgets.Label(new Rect(valueRect.x + 28f, valueRect.y,
-                    Mathf.Max(0f, valueRect.width - 28f), valueRect.height), value ? "True" : "False");
+                Rect valueCheckboxRect = new Rect(row.x + 32f, row.y + 1f, 24f, 24f);
+                Widgets.Checkbox(valueCheckboxRect.x, valueCheckboxRect.y, ref value, 24f);
+                Rect valueLabelRect = new Rect(row.x + 60f, row.y,
+                    52f, row.height);
+                Widgets.Label(valueLabelRect, value ? "True" : "False");
+                Rect fieldLabelRect = new Rect(row.x + 116f, row.y,
+                    Mathf.Max(0f, row.width - 116f), row.height);
+                Widgets.Label(fieldLabelRect, entry.FieldName);
+
                 if (value != entry.Value)
                 {
                     entry.Value = value;

@@ -60,3 +60,6 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes.
 - The baseline is measured while the temporary pawn has no genes. The currently configured LillyCustomGene is then copied into a temporary GeneDef instance and attached only to that preview pawn to calculate the projected result. The game's registered GeneDef and real pawns are not modified by the preview.
 - The preview currently reports configured StatDef offsets/factors and PawnCapacityDef changes, grouped by native stat category. Other gene-effect types are not included in this first version.
 - The temporary pawn is not placed on a map. When the preview window closes, it is passed through RimWorld's discard path and removed from WorldPawns rather than being retained as a free world pawn. Recalculation uses a fixed random seed and does not consume the game's random sequence.
+
+
+- In the gene-effect editor, all selection checkboxes and numeric value inputs are placed before their item names. Boolean GeneDef rows place both the override checkbox and the actual Boolean value checkbox before the field name; the mood-effect numeric input also precedes its label.

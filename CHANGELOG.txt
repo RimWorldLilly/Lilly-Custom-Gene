@@ -1,3 +1,11 @@
+v1.5.76
+
+----------------------------------------
+
+1.5.76
+- Standardized gene-effect rows so checkboxes and numeric inputs appear before their item names.
+- Moved the mood-effect numeric input before its label and placed both Boolean override/value checkboxes before the GeneDef field name.
+
 v1.5.75
 
 ----------------------------------------

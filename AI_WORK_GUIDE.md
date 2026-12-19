@@ -172,12 +172,13 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The setting is disabled by default for all BodyPartDefs; users explicitly choose which parts to protect.
 
 
-## Numeric input row order
+## Checkbox and numeric input row order
 
-- In Def-backed numeric effect lists and GeneDef numeric field lists, the row order is checkbox → numeric input → item name from left to right.
-- Place the value TextField immediately after the left checkbox, then start the item label after the value input plus an 8-pixel gap.
-- Keep the label clickable using `Widgets.ButtonInvisible(labelRect)` to toggle the same selection checkbox.
-- Do not move numeric inputs to the far right of long item names.
+- Across the gene-effect editor, place every selection checkbox and numeric value input before its item/field name.
+- Def-backed numeric effect rows and GeneDef numeric field rows use checkbox → numeric TextField → item name from left to right. The label remains clickable where the row supports selection toggling.
+- The mood-effect value TextField must appear before the '기분 효과 수치' label.
+- GeneDef Boolean rows place both controls before the field name: override checkbox → value checkbox → True/False indicator → field name. Never place the value checkbox at the far right after the field name.
+- Gene toggle lists and the Xenotype gene picker keep their checkbox before the name; do not move these controls to the right edge.
 
 
 ## Three-column gene-effect editor layout
