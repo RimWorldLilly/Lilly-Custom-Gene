@@ -62,6 +62,7 @@ namespace Lilly.CustomGene.Gene
             gene.damageFactors ??= new List<DamageFactor>();
 
             ApplyNumericFieldSettings(gene, settings);
+            ApplyBiostatSettings(gene, settings);
             ApplyBooleanFieldSettings(gene, settings);
             ApplyStatSettings(gene, settings);
             ApplyAptitudes(gene, settings);
@@ -195,6 +196,9 @@ namespace Lilly.CustomGene.Gene
         {
             foreach (GeneValueSetting entry in settings.NumericGeneFields.Where(x => x != null && x.Enabled))
             {
+                if (entry.Key == "biostatCpx" || entry.Key == "biostatMet" || entry.Key == "biostatArc")
+                    continue;
+
                 FieldInfo field = typeof(GeneDef).GetField(entry.Key, BindingFlags.Instance | BindingFlags.Public);
                 if (field == null || (field.FieldType != typeof(float) && field.FieldType != typeof(int)))
                     continue;
@@ -210,6 +214,25 @@ namespace Lilly.CustomGene.Gene
                     Log.Warning("[Lilly Custom Gene] Could not set GeneDef field " + entry.Key + ": " + ex.Message);
                 }
             }
+        }
+
+        private static void ApplyBiostatSettings(GeneDef gene, CustomGeneSettings settings)
+        {
+            SetGeneDefIntegerField(gene, "biostatCpx", settings.BiostatCpx);
+            SetGeneDefIntegerField(gene, "biostatMet", settings.BiostatMet);
+            SetGeneDefIntegerField(gene, "biostatArc", settings.BiostatArc);
+        }
+
+        private static void SetGeneDefIntegerField(GeneDef gene, string fieldName, int value)
+        {
+            FieldInfo field = typeof(GeneDef).GetField(fieldName, BindingFlags.Instance | BindingFlags.Public);
+            if (field == null || field.FieldType != typeof(int))
+            {
+                Log.Warning("[Lilly Custom Gene] GeneDef integer field was not found: " + fieldName);
+                return;
+            }
+
+            field.SetValue(gene, value);
         }
 
         private static void ApplyBooleanFieldSettings(GeneDef gene, CustomGeneSettings settings)
