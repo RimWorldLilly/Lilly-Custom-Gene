@@ -1,8 +1,12 @@
-v1.10.90
+v1.10.91
 
 ----------------------------------------
 
-1.10.90
+1.10.91
+- Renamed the final effect category to '생체 통계 및 기분 효과' and added integer controls for biostatCpx, biostatMet and biostatArc alongside the existing mood controls.
+- Persisted the three biostat values in ModSettings, full presets and category presets; retained the old MoodEffect preset folder for compatibility.
+- Migrated enabled legacy biostat entries out of the generic GeneDef numeric list to prevent duplicate editing, preserving previously configured values.
+
 - Rewrote About.xml with a complete Korean guide organized by content, target application, custom xenotype composition, gene effects, preview, presets/resets, existing pawn reapplication, optional Fixed Pawn Generate integration and compatibility.
 - Clarified which changes affect newly generated pawns, which can update existing pawns, and which existing pawn data is intentionally preserved.
 
