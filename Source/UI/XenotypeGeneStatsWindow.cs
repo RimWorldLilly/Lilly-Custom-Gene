@@ -769,11 +769,6 @@ namespace Lilly.CustomGene.UI
                         GeneTitle(gene)));
                 }
 
-                string fullDescription = gene.DescriptionFull;
-                if (!string.IsNullOrWhiteSpace(fullDescription))
-                    lines.Add(MakeLine(GeneTitle(gene) + " - 게임 내 전체 효과 설명 (마우스 오버)",
-                        fullDescription,
-                        "RimWorld GeneDef.DescriptionFull에 의해 생성된 원본 설명입니다. 특수 효과가 집계 결과와 다르게 보일 때 교차 확인할 수 있습니다."));
             }
 
             AddSection("조건부 및 모드 전용 효과", lines);
