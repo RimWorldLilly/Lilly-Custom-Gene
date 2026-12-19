@@ -1,3 +1,17 @@
+v1.10.118
+
+----------------------------------------
+
+1.10.118
+- Added a top-right '통계 보기' button to the LillyCustomXenotype gene-composition window.
+- Added a definition-only effect overview for every selected, currently loaded GeneDef. It does not generate or compare a base pawn and does not modify live pawns or registered GeneDefs.
+- Added grouped totals for stat offsets, stat factors, skill aptitudes, capacity modifiers, damage factors, pain, chemical and behavior factors, plus lists for needs, immunities, blocked HediffGivers, traits, abilities, work restrictions and special effects.
+- Kept conditional stat modifiers, biological-age curves, per-gene capacity maximum/curve overrides and custom C# gene classes separate when they cannot be safely reduced to a single aggregate.
+- Added per-row source-gene tooltips, native GeneDef.DescriptionFull reference tooltips, LillyCustomGene protected-body-part settings when that gene is selected, and a separate count for unavailable selected DefNames.
+- Updated About.xml, README.md and AI_WORK_GUIDE.md to document the distinction between this new overview and the existing base-pawn preview in the generic gene-effect editor.
+
+----------------------------------------
+
 v1.10.116
 
 ----------------------------------------
