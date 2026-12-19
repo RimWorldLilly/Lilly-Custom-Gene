@@ -268,7 +268,11 @@ namespace Lilly.CustomGene.UI
 
                 if (gene.passionMod != null)
                 {
-                    string mode = gene.passionMod.modType.ToString();
+                    string mode = gene.passionMod.modType == PassionMod.PassionModType.AddOneLevel
+                        ? "열정 1단계 추가"
+                        : gene.passionMod.modType == PassionMod.PassionModType.DropAll
+                            ? "모든 열정 제거"
+                            : gene.passionMod.modType.ToString();
                     string skill = gene.passionMod.skill?.LabelCap.ToString() ?? "지정 기술 없음";
                     lines.Add(MakeLine("열정 변경: " + mode + " / " + skill, null,
                         GeneTitle(gene)));
@@ -326,11 +330,12 @@ namespace Lilly.CustomGene.UI
                     aggregate.Sources.Add(GeneTitle(gene));
 
                     if (!Mathf.Approximately(modifier.setMax, 999f))
-                        aggregate.SpecialValues.Add(GeneTitle(gene) + ": 최대값 " + FormatNumber(modifier.setMax));
+                        aggregate.SpecialValues.Add(GeneTitle(gene) + ": 최대값 " + FormatPercent(modifier.setMax));
                     if (modifier.statFactorMod != null)
                         aggregate.SpecialValues.Add(GeneTitle(gene) + ": 추가 배율 스탯 " + modifier.statFactorMod.LabelCap);
                     if (modifier.setMaxCurveOverride != null)
-                        aggregate.SpecialValues.Add(GeneTitle(gene) + ": 최대값 곡선 재정의");
+                        aggregate.SpecialValues.Add(GeneTitle(gene) + ": 최대값 곡선 "
+                            + FormatCurve(modifier.setMaxCurveOverride));
                     if (modifier.setMaxCurveEvaluateStat != null)
                         aggregate.SpecialValues.Add(GeneTitle(gene) + ": 곡선 평가 스탯 " + modifier.setMaxCurveEvaluateStat.LabelCap);
                 }
@@ -638,8 +643,10 @@ namespace Lilly.CustomGene.UI
                     string resourceName = string.IsNullOrWhiteSpace(gene.resourceLabel)
                         ? "유전자 자원"
                         : gene.resourceLabel;
-                    lines.Add(MakeLine(resourceName + " 소모량: " + FormatSigned(gene.resourceLossPerDay) + "/일",
-                        "resourceLossPerDay: " + FormatNumber(gene.resourceLossPerDay),
+                    lines.Add(MakeLine(resourceName + " 일일 소모 변화: "
+                        + FormatSigned(-gene.resourceLossPerDay * 100f) + "%/일",
+                        "resourceLossPerDay 원시값: " + FormatNumber(gene.resourceLossPerDay)
+                        + ". 게임 설명은 이 값에 -100을 곱해 일일 변화율로 표시합니다.",
                         GeneTitle(gene)));
                 }
 
@@ -715,7 +722,7 @@ namespace Lilly.CustomGene.UI
                 if (gene.beardTagFilter != null)
                     lines.Add(MakeLine("수염 태그 제한: " + FormatTagFilter(gene.beardTagFilter), null, GeneTitle(gene)));
                 if (gene.minMelanin >= 0f)
-                    lines.Add(MakeLine("최소 멜라닌: " + FormatNumber(gene.minMelanin), null, GeneTitle(gene)));
+                    lines.Add(MakeLine("최소 멜라닌: " + FormatPercent(gene.minMelanin), null, GeneTitle(gene)));
                 if (!Mathf.Approximately(gene.randomBrightnessFactor, 0f))
                     lines.Add(MakeLine("무작위 밝기 보정: " + FormatNumber(gene.randomBrightnessFactor),
                         null, GeneTitle(gene)));
@@ -946,6 +953,21 @@ namespace Lilly.CustomGene.UI
         private static string FormatMultiplier(float value)
         {
             return "×" + FormatNumber(value) + " (" + FormatNumber(value * 100f) + "%)";
+        }
+
+        private static string FormatPercent(float value)
+        {
+            return FormatNumber(value * 100f) + "%";
+        }
+
+        private static string FormatCurve(SimpleCurve curve)
+        {
+            if (curve == null || curve.Count == 0)
+                return "비어 있음";
+            List<string> points = new List<string>();
+            foreach (var point in curve)
+                points.Add(FormatNumber(point.x) + " → " + FormatPercent(point.y));
+            return string.Join(" / ", points);
         }
     }
 }
