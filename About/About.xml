@@ -102,5 +102,5 @@
     • Harmony 필요
     • Fixed Pawn Generate 연동은 선택 사항이며, 해당 모드가 없어도 Lilly Custom Gene의 나머지 기능을 사용할 수 있습니다.
   </description>
-  <modVersion IgnoreIfNoMatchingField="True">1.10.139</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.10.140</modVersion>
 </ModMetaData>

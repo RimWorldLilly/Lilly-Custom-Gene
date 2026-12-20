@@ -79,9 +79,9 @@ namespace Lilly.CustomGene.UI
             y += 34f;
 
             float tableWidth = area.width;
-            float raceWidth = tableWidth * 0.31f;
-            float modeWidth = tableWidth * 0.27f;
-            float replacementWidth = tableWidth * 0.33f;
+            float raceWidth = tableWidth * 0.29f;
+            float modeWidth = tableWidth * 0.37f;
+            float replacementWidth = tableWidth * 0.26f;
             float removeWidth = tableWidth - raceWidth - modeWidth - replacementWidth;
             DrawTableHeader(new Rect(area.x, y, tableWidth, 28f), raceWidth, modeWidth, replacementWidth, removeWidth);
             y += 30f;
@@ -132,9 +132,29 @@ namespace Lilly.CustomGene.UI
                     + "\nPackageId: " + (race.modContentPack?.PackageId ?? "Ludeon.Core"));
 
             float x = row.x + raceWidth;
-            Rect modeRect = new Rect(x + 4f, row.y + 2f, modeWidth - 8f, row.height - 4f);
-            if (Widgets.ButtonText(modeRect, rule.UseReplacement ? "유전자형 대체" : "기본값 제외"))
-                OpenRuleModeMenu(rule);
+            float radioGap = 4f;
+            float radioWidth = (modeWidth - 12f) / 2f;
+            Rect excludeRect = new Rect(x + 4f, row.y + 2f, radioWidth, row.height - 4f);
+            Rect replaceRect = new Rect(excludeRect.xMax + radioGap, row.y + 2f, radioWidth, row.height - 4f);
+            if (Widgets.RadioButtonLabeled(excludeRect, "기본값 제외", !rule.UseReplacement)
+                && rule.UseReplacement)
+            {
+                rule.UseReplacement = false;
+                mod.SaveSettingsOnly();
+            }
+            TooltipHandler.TipRegion(excludeRect,
+                "이 인종형은 기본 유전자형 자동 적용에서 제외하고 게임 기본 유전자형을 사용합니다.");
+
+            if (Widgets.RadioButtonLabeled(replaceRect, "유전자형 대체", rule.UseReplacement)
+                && !rule.UseReplacement)
+            {
+                rule.UseReplacement = true;
+                if (string.IsNullOrWhiteSpace(rule.ReplacementXenotypeDefName))
+                    rule.ReplacementXenotypeDefName = mod.Settings.StartingPawnDefaultXenotypeDefName;
+                mod.SaveSettingsOnly();
+            }
+            TooltipHandler.TipRegion(replaceRect,
+                "이 인종형에 별도로 선택한 대체 유전자형을 적용합니다.");
 
             x += modeWidth;
             Rect replacementRect = new Rect(x + 4f, row.y + 2f, replacementWidth - 8f, row.height - 4f);
@@ -161,26 +181,6 @@ namespace Lilly.CustomGene.UI
                 mod.Settings.StartingPawnRaceRules.Remove(rule);
                 mod.SaveSettingsOnly();
             }
-        }
-
-        private void OpenRuleModeMenu(StartingPawnXenotypeRaceRule rule)
-        {
-            var options = new List<FloatMenuOption>
-            {
-                new FloatMenuOption("기본값 제외 (게임 기본 유전자형)", () =>
-                {
-                    rule.UseReplacement = false;
-                    mod.SaveSettingsOnly();
-                }),
-                new FloatMenuOption("유전자형 대체", () =>
-                {
-                    rule.UseReplacement = true;
-                    if (string.IsNullOrWhiteSpace(rule.ReplacementXenotypeDefName))
-                        rule.ReplacementXenotypeDefName = mod.Settings.StartingPawnDefaultXenotypeDefName;
-                    mod.SaveSettingsOnly();
-                })
-            };
-            Find.WindowStack.Add(new FloatMenu(options));
         }
 
         private void OpenRaceMenu()

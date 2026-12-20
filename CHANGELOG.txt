@@ -1,3 +1,13 @@
+v1.10.140
+
+----------------------------------------
+
+1.10.140
+- Replaced each race exception's processing-mode dropdown with two side-by-side radio buttons: '기본값 제외' and '유전자형 대체'.
+- Expanded the processing-mode column so both radio labels and the independent replacement XenotypeDef selector fit without crowding.
+
+----------------------------------------
+
 v1.10.139
 
 ----------------------------------------
