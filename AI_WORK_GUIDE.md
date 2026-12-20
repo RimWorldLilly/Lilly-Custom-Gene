@@ -364,3 +364,16 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - When an indexed request is read again, `SyncAlreadyGeneratedStartingPawn` also checks the already displayed pawn at that index. If its current XenotypeDef is Baseliner or one of this feature's auto-managed types, it applies the request's newly resolved XenotypeDef through `pawn.genes.SetXenotype`. This brings a previously generated automatic starting pawn back in line after the setting is switched off or its race rule changes. Explicit selections remain protected by the index tracker.
 - Explicit choices made through `CharacterCardUtility.SetupGenerationRequest` are tracked by starting-pawn index and never overwritten. Tracking follows `StartingPawnUtility.ReorderRequests` and clears when `ClearAllStartingPawns` resets the list. Other `SetGenerationRequest` changes, such as developmental-stage edits, are not marked as explicit xenotype choices.
 - The patch does not target general `PawnGenerator.GeneratePawn` calls, so ordinary colonists, enemies and world pawns are unaffected. Biotech and a loaded selected XenotypeDef are required for the override.
+
+
+## Selection filters and shared Lilly icon
+
+- Keep the same display filter labels wherever a selectable list has a meaningful selected/unselected state: `전체`, `선택`, `선택 안함`.
+- `XenotypeGenePickerWindow`: filter GeneDef rows after text search and active source-mod selection. Category counts and scroll content use filtered rows. Search-result bulk select/clear continues to affect the full text-search + mod-scope set, irrespective of display filter.
+- `FixedPawnGeneSettingsWindow`: filter the per-FixedPawnDef extra GeneDef list and XenotypeDef choice list independently. Treat `변경 안함` as a virtual item that is selected when `OverrideXenotype=false`, and unselected when `OverrideXenotype=true`.
+- `TargetDefPickerWindow`: filter target humanlike ThingDef and XenotypeDef checkbox rows. Bulk actions apply to the full text-search result set, independently of the filter.
+- `GeneEditorWindow` already contains per-category selection filters; use the consistent labels above.
+- Do not add selected/unselected filters to navigation-only panes, such as the selected source-mod pane or currently focused FixedPawnDef, because these aren't checkbox selections.
+- Include the exact template asset at `Textures/Lilly_64.png`. Use `ContentFinder<Texture2D>.Get("Lilly_64", false)` for in-window glyphs; `ContentFinder` resolves the implicit `Textures/` root, so do not prefix the lookup string with another `Textures/` folder.
+- `About.xml` sets `<modIconPath>Lilly_64</modIconPath>` so `ModMetaData.Icon` supplies the icon to the Mod Settings list.
+- The custom `LillyCustomGene` and `LillyCustomXenotype` defs use `iconPath=Lilly_64`. Draw the same icon in this mod's gene and race/XenotypeDef selection lists. Do not globally rewrite icon fields on other mods' Defs; draw the common icon only in this mod's own UI.

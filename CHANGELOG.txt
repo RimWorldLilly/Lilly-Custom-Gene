@@ -1,3 +1,16 @@
+v1.12.142
+
+----------------------------------------
+
+1.12.142
+- Added All / Selected / Unselected display filters to the LillyCustomXenotype gene-composition list.
+- Added matching filters to Fixed Pawn Generate extra-gene and XenotypeDef selection lists and to target race/XenotypeDef checkbox lists.
+- Preserved search-scope bulk select/clear semantics independently of display filters, and standardized gene-effect filter labels.
+- Added the exact shared Lilly_64.png asset and used it for Mod Settings, custom GeneDef/XenotypeDef icons, and race/gene selection rows.
+- Updated README.md, AI_WORK_GUIDE.md and About.xml.
+
+----------------------------------------
+
 v1.11.0
 
 ----------------------------------------

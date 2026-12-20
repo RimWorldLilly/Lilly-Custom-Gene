@@ -105,3 +105,22 @@ See AI_WORK_GUIDE.md for implementation details and handoff notes. The Fixed Paw
 ## In-game feature guide
 
 The mod's About.xml now contains the complete player-facing Korean overview, including race and xenotype targets, custom xenotype composition, every gene-effect category, preview limitations, presets and reset actions, existing-pawn reapplication, optional Fixed Pawn Generate support and compatibility notes.
+
+
+## Selection filters
+
+Selectable lists that have a real selected/unselected state use the same filters: **전체 / 선택 / 선택 안함**.
+
+- The `LillyCustomXenotype` composition window filters the GeneDef list after the current text search and selected source-mod scope.
+- The optional Fixed Pawn Generate editor filters both its extra-xenogene checklist and its XenotypeDef choice list. The virtual `변경 안함` row follows the same selected/unselected filter.
+- The target race and target XenotypeDef windows filter their checkbox lists.
+- The gene-effect editor already provides these filters for each effect category with selectable entries.
+
+Bulk select/clear actions apply to the complete current text-search/source-mod result set, independently of the display filter. Changing a filter never changes saved selections.
+
+## Shared Lilly icon
+
+- The exact shared image from `RimWorldModBase/Textures/Lilly_64.png` is included at `Textures/Lilly_64.png`.
+- `About.xml` uses `modIconPath=Lilly_64` for the Mod Settings list icon.
+- The custom `LillyCustomGene` GeneDef and `LillyCustomXenotype` XenotypeDef use `iconPath=Lilly_64`.
+- The mod's gene and race selection lists draw the same local Lilly icon next to entries. No other mod's ThingDef or GeneDef is modified globally.

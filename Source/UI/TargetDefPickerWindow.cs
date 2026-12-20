@@ -19,6 +19,11 @@ namespace Lilly.CustomGene.UI
         private static readonly Color ModHeaderAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
         private static readonly Color ModHeaderText = new Color(0.88f, 0.96f, 0.98f, 1f);
         private string searchText = "";
+        private int selectionFilter;
+        private const int FilterAll = 0;
+        private const int FilterSelected = 1;
+        private const int FilterUnselected = 2;
+        private static Texture2D LillyIcon => ContentFinder<Texture2D>.Get("Lilly_64", false);
 
         public TargetDefPickerWindow(LillyCustomGeneMod mod, bool xenotypeMode)
         {
@@ -50,32 +55,40 @@ namespace Lilly.CustomGene.UI
                 : DefDatabase<ThingDef>.AllDefsListForReading.Where(x => x.race != null && x.race.Humanlike).Cast<Def>().ToList();
 
             string search = searchText.Trim();
-            List<Def> visible = defs.Where(def => Matches(def, search))
+            List<Def> searchResults = defs.Where(def => Matches(def, search))
                 .OrderBy(def => def.modContentPack?.Name ?? "Core", StringComparer.OrdinalIgnoreCase)
                 .ThenBy(def => def.label ?? def.defName, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(def => def.defName, StringComparer.Ordinal).ToList();
 
             List<string> selected = xenotypeMode ? mod.Settings.SelectedXenotypeDefNames : mod.Settings.SelectedRaceDefNames;
-            int selectedCount = selected.Count(name => defs.Any(def => def.defName == name));
+            HashSet<string> selectedNames = new HashSet<string>(selected, StringComparer.Ordinal);
+            List<Def> visible = searchResults.Where(def =>
+                MatchesSelectionFilter(selectedNames.Contains(def.defName))).ToList();
+            int selectedCount = selectedNames.Count(name => defs.Any(def => def.defName == name));
             Widgets.Label(new Rect(area.x, area.y + 58f, area.width, 23f),
-                "전체 " + defs.Count + "개  |  검색 결과 " + visible.Count + "개  |  선택 " + selectedCount + "개");
+                "전체 " + defs.Count + "개  |  검색 결과 " + searchResults.Count
+                + "개  |  표시 " + visible.Count + "개  |  선택 " + selectedCount + "개");
 
             float controlsY = area.y + 84f;
             if (Widgets.ButtonText(new Rect(area.x, controlsY, 110f, 25f), "검색 결과 선택"))
             {
-                foreach (Def def in visible)
+                foreach (Def def in searchResults)
                     if (!selected.Contains(def.defName)) selected.Add(def.defName);
                 mod.SaveAndApply();
             }
             if (Widgets.ButtonText(new Rect(area.x + 116f, controlsY, 110f, 25f), "검색 결과 해제"))
             {
-                var names = new HashSet<string>(visible.Select(x => x.defName), StringComparer.Ordinal);
+                var names = new HashSet<string>(searchResults.Select(x => x.defName), StringComparer.Ordinal);
                 selected.RemoveAll(names.Contains);
                 mod.SaveAndApply();
             }
 
+            float filterY = controlsY + 30f;
+            if (DrawSelectionFilterButtons(new Rect(area.x, filterY, area.width, 22f)))
+                scrollPosition = Vector2.zero;
+
             // Reserve the native bottom close-button area so it never overlaps a selectable row.
-            Rect scrollRect = new Rect(area.x, controlsY + 30f, area.width, area.height - 156f);
+            Rect scrollRect = new Rect(area.x, filterY + 26f, area.width, area.height - 182f);
             const float rowHeight = 25f;
             int sourceGroupCount = visible.Select(def => def.modContentPack?.Name ?? "Core")
                 .Distinct(StringComparer.Ordinal).Count();
@@ -85,6 +98,11 @@ namespace Lilly.CustomGene.UI
             Widgets.BeginScrollView(scrollRect, ref scrollPosition, viewRect);
 
             float y = 0f;
+            if (visible.Count == 0)
+            {
+                Widgets.Label(new Rect(8f, 6f, viewRect.width - 16f, 30f),
+                    searchResults.Count == 0 ? "검색 결과가 없습니다." : "현재 필터에 표시할 항목이 없습니다.");
+            }
             string previousMod = null;
             foreach (Def def in visible)
             {
@@ -97,9 +115,15 @@ namespace Lilly.CustomGene.UI
                 }
 
                 Rect row = new Rect(0f, y, viewRect.width, rowHeight);
-                bool enabled = selected.Contains(def.defName);
-                Widgets.CheckboxLabeled(row,
-                    (def.label ?? def.defName).CapitalizeFirst() + " [" + def.defName + "]", ref enabled);
+                bool enabled = selectedNames.Contains(def.defName);
+                Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 20f);
+                if (LillyIcon != null)
+                    GUI.DrawTexture(new Rect(row.x + 26f, row.y + 3f, 19f, 19f), LillyIcon);
+                Rect labelRect = new Rect(row.x + 50f, row.y, row.width - 54f, row.height);
+                if (Widgets.ButtonInvisible(labelRect))
+                    enabled = !enabled;
+                Widgets.Label(labelRect,
+                    (def.label ?? def.defName).CapitalizeFirst() + " [" + def.defName + "]");
                 if (enabled && !selected.Contains(def.defName))
                 {
                     selected.Add(def.defName);
@@ -115,6 +139,38 @@ namespace Lilly.CustomGene.UI
                 y += rowHeight;
             }
             Widgets.EndScrollView();
+        }
+
+        private bool DrawSelectionFilterButtons(Rect rect)
+        {
+            const float gap = 4f;
+            float width = Mathf.Max(0f, (rect.width - gap * 2f) / 3f);
+            bool changed = false;
+            changed |= DrawSelectionFilterButton(
+                new Rect(rect.x, rect.y, width, rect.height), FilterAll, "전체");
+            changed |= DrawSelectionFilterButton(
+                new Rect(rect.x + width + gap, rect.y, width, rect.height), FilterSelected, "선택");
+            changed |= DrawSelectionFilterButton(
+                new Rect(rect.x + (width + gap) * 2f, rect.y,
+                    Mathf.Max(0f, rect.width - (width + gap) * 2f), rect.height),
+                FilterUnselected, "선택 안함");
+            return changed;
+        }
+
+        private bool DrawSelectionFilterButton(Rect rect, int filter, string label)
+        {
+            string buttonLabel = selectionFilter == filter ? "● " + label : label;
+            if (!Widgets.ButtonText(rect, buttonLabel) || selectionFilter == filter)
+                return false;
+            selectionFilter = filter;
+            return true;
+        }
+
+        private bool MatchesSelectionFilter(bool selected)
+        {
+            return selectionFilter == FilterAll
+                || (selectionFilter == FilterSelected && selected)
+                || (selectionFilter == FilterUnselected && !selected);
         }
 
         private static void DrawModHeader(Rect rect, string modName)

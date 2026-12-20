@@ -856,10 +856,10 @@ namespace Lilly.CustomGene.UI
             float filterWidth = Mathf.Max(0f, (rect.width - 8f) / 3f);
             DrawFilterButton(new Rect(rect.x, y, filterWidth, 22f), category, FilterAll, "전체");
             DrawFilterButton(new Rect(rect.x + filterWidth + 4f, y, filterWidth, 22f),
-                category, FilterSelected, "선택됨");
+                category, FilterSelected, "선택");
             DrawFilterButton(new Rect(rect.x + (filterWidth + 4f) * 2f, y,
                 Mathf.Max(0f, rect.width - (filterWidth + 4f) * 2f), 22f),
-                category, FilterUnselected, "미선택");
+                category, FilterUnselected, "선택 안함");
             y += 25f;
 
             if (bulkAction != null)

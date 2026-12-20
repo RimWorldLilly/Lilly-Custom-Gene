@@ -14,6 +14,7 @@ namespace Lilly.CustomGene.UI
         private const string AllModsKey = "__ALL_MODS__";
         private const float ModHeaderHeight = 24f;
         private const float RowHeight = 25f;
+        private static Texture2D LillyIcon => ContentFinder<Texture2D>.Get("Lilly_64", false);
         private static readonly Color ModHeaderBackground = new Color(0.15f, 0.28f, 0.35f, 0.96f);
         private static readonly Color ModHeaderAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
         private static readonly Color SelectedRowBackground = new Color(0.16f, 0.33f, 0.37f, 0.9f);
@@ -40,6 +41,11 @@ namespace Lilly.CustomGene.UI
         private string modSearch = "";
         private string geneSearch = "";
         private string xenotypeSearch = "";
+        private int geneSelectionFilter;
+        private int xenotypeSelectionFilter;
+        private const int FilterAll = 0;
+        private const int FilterSelected = 1;
+        private const int FilterUnselected = 2;
         private Vector2 pawnScrollPosition;
         private Vector2 modScrollPosition;
         private Vector2 geneScrollPosition;
@@ -289,8 +295,11 @@ namespace Lilly.CustomGene.UI
             y += 28f;
 
             List<GeneDef> visibleGenes = GetVisibleGenes();
+            HashSet<string> selectedGeneNames = new HashSet<string>(
+                setting?.GeneDefNames ?? new List<string>(), StringComparer.Ordinal);
             Widgets.Label(new Rect(inner.x, y, inner.width, 20f),
-                "검색 결과 " + visibleGenes.Count + "개");
+                "검색 결과 " + visibleGenes.Count + "개  |  선택 "
+                + visibleGenes.Count(gene => selectedGeneNames.Contains(gene.defName)) + "개");
             y += 21f;
 
             float buttonGap = 6f;
@@ -316,11 +325,19 @@ namespace Lilly.CustomGene.UI
             }
             y += 28f;
 
+            if (DrawSelectionFilterButtons(
+                new Rect(inner.x, y, inner.width, 22f), ref geneSelectionFilter))
+                geneScrollPosition = Vector2.zero;
+            y += 26f;
+
+            List<GeneDef> displayedGenes = visibleGenes
+                .Where(gene => MatchesSelectionFilter(geneSelectionFilter,
+                    selectedGeneNames.Contains(gene.defName))).ToList();
             bool showModHeaders = selectedGeneModKey == AllModsKey;
             List<IGrouping<string, GeneDef>> geneGroups = showModHeaders
-                ? visibleGenes.GroupBy(GetModKey, StringComparer.Ordinal).ToList()
+                ? displayedGenes.GroupBy(GetModKey, StringComparer.Ordinal).ToList()
                 : new List<IGrouping<string, GeneDef>>();
-            float geneContentHeight = visibleGenes.Count * RowHeight
+            float geneContentHeight = displayedGenes.Count * RowHeight
                 + (showModHeaders ? geneGroups.Count * ModHeaderHeight : 0f);
             Rect geneScrollRect = new Rect(inner.x, y, inner.width, inner.yMax - y);
             Rect geneViewRect = new Rect(0f, 0f, Mathf.Max(0f, geneScrollRect.width - 18f),
@@ -328,7 +345,12 @@ namespace Lilly.CustomGene.UI
             Widgets.BeginScrollView(geneScrollRect, ref geneScrollPosition, geneViewRect);
 
             float geneY = 0f;
-            if (showModHeaders)
+            if (displayedGenes.Count == 0)
+            {
+                Widgets.Label(new Rect(8f, 4f, geneViewRect.width - 16f, 26f),
+                    visibleGenes.Count == 0 ? "검색 결과가 없습니다." : "현재 필터에 표시할 유전자가 없습니다.");
+            }
+            else if (showModHeaders)
             {
                 foreach (IGrouping<string, GeneDef> group in geneGroups)
                 {
@@ -341,7 +363,7 @@ namespace Lilly.CustomGene.UI
             }
             else
             {
-                foreach (GeneDef gene in visibleGenes)
+                foreach (GeneDef gene in displayedGenes)
                     DrawGeneCheckboxRow(gene, geneViewRect.width, ref geneY);
             }
 
@@ -378,15 +400,24 @@ namespace Lilly.CustomGene.UI
             Widgets.Label(new Rect(inner.x, inner.y + 53f, inner.width, 38f),
                 "현재 선택: " + currentLabel);
 
-            List<XenotypeDef> visible = xenotypeDefs
+            if (DrawSelectionFilterButtons(
+                new Rect(inner.x, inner.y + 93f, inner.width, 22f), ref xenotypeSelectionFilter))
+                xenotypeScrollPosition = Vector2.zero;
+
+            List<XenotypeDef> searchResults = xenotypeDefs
                 .Where(MatchesXenotypeSearch)
                 .OrderBy(GetModLabel, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.LabelCap.ToString(), StringComparer.OrdinalIgnoreCase)
                 .ThenBy(x => x.defName, StringComparer.Ordinal)
                 .ToList();
+            List<XenotypeDef> visible = searchResults.Where(xenotype =>
+                MatchesSelectionFilter(xenotypeSelectionFilter,
+                    isOverride && string.Equals(selectedName, xenotype.defName, StringComparison.Ordinal)))
+                .ToList();
+            bool showUnchangedRow = MatchesSelectionFilter(xenotypeSelectionFilter, !isOverride);
 
-            float listY = inner.y + 94f;
-            float contentHeight = RowHeight * (visible.Count + 1);
+            float listY = inner.y + 119f;
+            float contentHeight = RowHeight * (visible.Count + (showUnchangedRow ? 1 : 0));
             Rect scrollRect = new Rect(inner.x, listY, inner.width, inner.yMax - listY);
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, scrollRect.width - 18f),
                 Mathf.Max(scrollRect.height, contentHeight));
@@ -394,6 +425,8 @@ namespace Lilly.CustomGene.UI
 
             float rowY = 0f;
             bool unchangedSelected = !isOverride;
+            if (showUnchangedRow)
+            {
             Rect unchangedRow = new Rect(0f, rowY, viewRect.width, RowHeight);
             if (unchangedSelected)
                 Widgets.DrawBoxSolid(unchangedRow, SelectedRowBackground);
@@ -407,6 +440,13 @@ namespace Lilly.CustomGene.UI
             TooltipHandler.TipRegion(unchangedRow,
                 "FixedPawnDef에 원래 지정된 xenotype 또는 customXenotype 설정을 그대로 사용합니다.");
             rowY += RowHeight;
+            }
+
+            if (visible.Count == 0 && !showUnchangedRow)
+            {
+                Widgets.Label(new Rect(0f, rowY + 4f, viewRect.width, 40f),
+                    searchResults.Count == 0 ? "검색 결과가 없습니다." : "현재 필터에 표시할 유전자형이 없습니다.");
+            }
 
             if (!ModsConfig.BiotechActive)
             {
@@ -429,8 +469,10 @@ namespace Lilly.CustomGene.UI
                         SetXenotypeOverride(xenotype.defName);
 
                     string label = xenotype.LabelCap.ToString();
-                    Widgets.Label(new Rect(row.x + 7f, row.y + 1f,
-                        row.width - 12f, row.height - 2f),
+                    if (LillyIcon != null)
+                        GUI.DrawTexture(new Rect(row.x + 7f, row.y + 3f, 19f, 19f), LillyIcon);
+                    Widgets.Label(new Rect(row.x + 32f, row.y + 1f,
+                        row.width - 37f, row.height - 2f),
                         label + " [" + xenotype.defName + "]");
                     TooltipHandler.TipRegion(row,
                         "유전자형: " + label + "\nDefName: " + xenotype.defName
@@ -450,7 +492,9 @@ namespace Lilly.CustomGene.UI
             bool enabled = currentSetting?.GeneDefNames?.Contains(gene.defName) ?? false;
             bool before = enabled;
             Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
-            Rect labelRect = new Rect(row.x + 31f, row.y, row.width - 35f, row.height);
+            if (LillyIcon != null)
+                GUI.DrawTexture(new Rect(row.x + 30f, row.y + 3f, 19f, 19f), LillyIcon);
+            Rect labelRect = new Rect(row.x + 54f, row.y, row.width - 58f, row.height);
             if (Widgets.ButtonInvisible(labelRect))
                 enabled = !enabled;
 
@@ -568,6 +612,39 @@ namespace Lilly.CustomGene.UI
                 || Contains(gene.description, search)
                 || Contains(GetModLabel(gene), search)
                 || Contains(GetModKey(gene), search);
+        }
+
+        private static bool DrawSelectionFilterButtons(Rect rect, ref int currentFilter)
+        {
+            const float gap = 4f;
+            float width = Mathf.Max(0f, (rect.width - gap * 2f) / 3f);
+            bool changed = false;
+            changed |= DrawSelectionFilterButton(
+                new Rect(rect.x, rect.y, width, rect.height), ref currentFilter, FilterAll, "전체");
+            changed |= DrawSelectionFilterButton(
+                new Rect(rect.x + width + gap, rect.y, width, rect.height),
+                ref currentFilter, FilterSelected, "선택");
+            changed |= DrawSelectionFilterButton(
+                new Rect(rect.x + (width + gap) * 2f, rect.y,
+                    Mathf.Max(0f, rect.width - (width + gap) * 2f), rect.height),
+                ref currentFilter, FilterUnselected, "선택 안함");
+            return changed;
+        }
+
+        private static bool DrawSelectionFilterButton(Rect rect, ref int currentFilter, int filter, string label)
+        {
+            string buttonLabel = currentFilter == filter ? "● " + label : label;
+            if (!Widgets.ButtonText(rect, buttonLabel) || currentFilter == filter)
+                return false;
+            currentFilter = filter;
+            return true;
+        }
+
+        private static bool MatchesSelectionFilter(int filter, bool selected)
+        {
+            return filter == FilterAll
+                || (filter == FilterSelected && selected)
+                || (filter == FilterUnselected && !selected);
         }
 
         private static bool Contains(string value, string search)

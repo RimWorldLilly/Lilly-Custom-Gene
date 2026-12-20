@@ -2,6 +2,7 @@
 <ModMetaData>
   <name>Lilly Custom Gene</name>
   <packageId>Lilly.CustomGene</packageId>
+  <modIconPath>Lilly_64</modIconPath>
   <author>Lilly</author>
   <url>https://github.com/RimWorldLilly/Lilly-Custom-Gene</url>
   <supportedVersions><li>1.7</li></supportedVersions>
@@ -21,7 +22,7 @@
 • LillyCustomXenotype: 원하는 GeneDef를 골라 구성하는 커스텀 유전자형입니다.
 
 【유전자 적용 대상】
-• 대상 종족을 선택하면 새로 생성되는 해당 종족 폰에게 LillyCustomGene을 Xenogene으로 추가하고, 이미 존재하는 대상 폰도 확인하여 적용합니다.
+• 대상 종족을 선택하면 새로 생성되는 해당 종족 폰에게 LillyCustomGene을 Xenogene으로 추가하고, 이미 존재하는 대상 폰도 확인하여 적용합니다. 종족·유전자형 선택 목록에도 전체 / 선택 / 선택 안함 필터가 있습니다.
 • 대상 유전자형을 선택하면 해당 XenotypeDef의 유전자 목록에 추가하고, 그 유전자형을 가진 기존 폰에도 적용합니다.
 • 대상 선택을 해제해도 이미 추가된 유전자는 자동으로 제거되지 않습니다.
 
@@ -31,7 +32,7 @@
 • 새 월드 시작 폰 생성·무작위 재생성에만 적용되며, 캐릭터 카드에서 직접 선택한 유전자형은 유지됩니다.
 
 【LillyCustomXenotype 구성】
-• 모든 로드된 모드의 유전자를 검색·선택할 수 있고, 모드별·카테고리별 접기/펼치기를 지원합니다.
+• 모든 로드된 모드의 유전자를 검색·선택할 수 있고, 모드별·카테고리별 접기/펼치기와 '전체 / 선택 / 선택 안함' 필터를 지원합니다.
 • 유전자마다 복잡도, 대사 효율, 초자연적 능력 수치를 표시하고, 선택한 유전자들의 생체 통계 합계를 보여줍니다.
 • '통계 보기'에서 선택한 유전자들이 변경하는 효과를 항목별로 확인할 수 있습니다. 스탯 가산은 합산, 배율은 곱셈으로 계산하며, 조건이 다른 조건부 효과는 따로 표시합니다.
 • 기술 적성, 신체 능력, 피해 배율, 욕구, 면역, 특성, 능력, 작업 제한, 외형 등 GeneDef에 선언된 효과를 직접 읽어 표시합니다. C# 코드로 구현된 효과는 자동 합산이 안 될 수 있습니다.
@@ -72,6 +73,7 @@
 
 【호환성】
 • RimWorld 1.7 전용, Biotech DLC와 Harmony 필요
-• 자세한 설명: https://github.com/RimWorldLilly/Lilly-Custom-Gene</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.11.0</modVersion>
+More details: https://github.com/RimWorldLilly/Lilly-Custom-Gene#readme
+Source code: https://github.com/RimWorldLilly/Lilly-Custom-Gene</description>
+  <modVersion IgnoreIfNoMatchingField="True">1.12.142</modVersion>
 </ModMetaData>

@@ -23,9 +23,14 @@ namespace Lilly.CustomGene.UI
         private Vector2 geneScrollPosition;
         private string searchText = "";
         private string selectedModKey = AllModsKey;
+        private int geneSelectionFilter = 0;
+        private const int FilterAll = 0;
+        private const int FilterSelected = 1;
+        private const int FilterUnselected = 2;
         private readonly Dictionary<string, bool> collapsedGeneCategories =
             new Dictionary<string, bool>(StringComparer.Ordinal);
 
+        private static Texture2D LillyIcon => ContentFinder<Texture2D>.Get("Lilly_64", false);
         private static readonly Color SelectedModBackground = new Color(0.08f, 0.26f, 0.28f, 0.95f);
         private static readonly Color ModAccent = new Color(0.35f, 0.72f, 0.78f, 1f);
 
@@ -227,7 +232,7 @@ namespace Lilly.CustomGene.UI
                         selected.Add(gene.defName);
                 mod.SaveAndApply();
             }
-            if (Widgets.ButtonText(new Rect(columnRect.x + 118f, controlsY, 112f, 25f), "표시 유전자 해제"))
+            if (Widgets.ButtonText(new Rect(columnRect.x + 118f, controlsY, 112f, 25f), "검색 결과 해제"))
             {
                 HashSet<string> visibleNames = new HashSet<string>(
                     visibleGenes.Select(gene => gene.defName), StringComparer.Ordinal);
@@ -236,11 +241,26 @@ namespace Lilly.CustomGene.UI
                 mod.SaveAndApply();
             }
             TooltipHandler.TipRegion(new Rect(columnRect.x, controlsY, 230f, 25f),
-                "모든 모드 또는 왼쪽에서 선택한 모드 안에서 현재 검색 결과만 처리합니다.");
+                "현재 검색 및 모드 범위의 검색 결과 전체를 선택하거나 해제합니다. 표시 필터와 무관합니다.");
 
-            Rect scrollRect = new Rect(columnRect.x, controlsY + 30f, columnRect.width,
-                Mathf.Max(0f, columnRect.height - 96f));
-            List<GeneCategoryGroup> categoryGroups = BuildGeneCategoryGroups(visibleGenes);
+            float filterY = controlsY + 30f;
+            const float filterGap = 4f;
+            float filterWidth = Mathf.Max(0f, (columnRect.width - filterGap * 2f) / 3f);
+            if (DrawSelectionFilter(new Rect(columnRect.x, filterY, filterWidth, 22f), FilterAll, "전체"))
+                geneScrollPosition = Vector2.zero;
+            if (DrawSelectionFilter(new Rect(columnRect.x + filterWidth + filterGap, filterY, filterWidth, 22f),
+                FilterSelected, "선택"))
+                geneScrollPosition = Vector2.zero;
+            if (DrawSelectionFilter(new Rect(columnRect.x + (filterWidth + filterGap) * 2f, filterY,
+                Mathf.Max(0f, columnRect.width - (filterWidth + filterGap) * 2f), 22f),
+                FilterUnselected, "선택 안함"))
+                geneScrollPosition = Vector2.zero;
+
+            List<GeneDef> displayedGenes = visibleGenes
+                .Where(gene => MatchesSelectionFilter(selectedNames.Contains(gene.defName))).ToList();
+            Rect scrollRect = new Rect(columnRect.x, filterY + 26f, columnRect.width,
+                Mathf.Max(0f, columnRect.height - 122f));
+            List<GeneCategoryGroup> categoryGroups = BuildGeneCategoryGroups(displayedGenes);
             float contentHeight = 0f;
             foreach (GeneCategoryGroup group in categoryGroups)
             {
@@ -252,9 +272,12 @@ namespace Lilly.CustomGene.UI
                 Mathf.Max(scrollRect.height, contentHeight));
             Widgets.BeginScrollView(scrollRect, ref geneScrollPosition, viewRect);
 
-            if (visibleGenes.Count == 0)
+            if (displayedGenes.Count == 0)
             {
-                Widgets.Label(new Rect(8f, 8f, viewRect.width - 16f, 28f), "선택한 모드에 검색 결과가 없습니다.");
+                string emptyMessage = visibleGenes.Count == 0
+                    ? "선택한 모드에 검색 결과가 없습니다."
+                    : "현재 필터에 표시할 유전자가 없습니다.";
+                Widgets.Label(new Rect(8f, 8f, viewRect.width - 16f, 28f), emptyMessage);
             }
             else
             {
@@ -292,9 +315,11 @@ namespace Lilly.CustomGene.UI
 
                         // Keep the checkbox at the left of the gene name, and reserve a right column for biostats.
                         Widgets.Checkbox(row.x + 2f, row.y + 1f, ref enabled, 24f);
+                        if (LillyIcon != null)
+                            GUI.DrawTexture(new Rect(row.x + 30f, row.y + 3f, 19f, 19f), LillyIcon);
                         float biostatWidth = Mathf.Min(300f, Mathf.Max(190f, row.width * 0.43f));
-                        Rect labelRect = new Rect(row.x + 32f, row.y,
-                            Mathf.Max(0f, row.width - 32f - biostatWidth - 8f), row.height);
+                        Rect labelRect = new Rect(row.x + 54f, row.y,
+                            Mathf.Max(0f, row.width - 54f - biostatWidth - 8f), row.height);
                         Rect biostatRect = new Rect(labelRect.xMax + 8f, row.y, biostatWidth, row.height);
                         Widgets.Label(labelRect, label);
                         Widgets.Label(biostatRect, FormatGeneBiostats(gene));
@@ -332,6 +357,22 @@ namespace Lilly.CustomGene.UI
             }
 
             Widgets.EndScrollView();
+        }
+
+        private bool DrawSelectionFilter(Rect rect, int filter, string label)
+        {
+            string buttonLabel = geneSelectionFilter == filter ? "● " + label : label;
+            if (!Widgets.ButtonText(rect, buttonLabel) || geneSelectionFilter == filter)
+                return false;
+            geneSelectionFilter = filter;
+            return true;
+        }
+
+        private bool MatchesSelectionFilter(bool selected)
+        {
+            return geneSelectionFilter == FilterAll
+                || (geneSelectionFilter == FilterSelected && selected)
+                || (geneSelectionFilter == FilterUnselected && !selected);
         }
 
         private static string FormatGeneBiostats(GeneDef gene)
