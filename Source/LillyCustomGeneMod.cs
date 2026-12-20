@@ -49,7 +49,7 @@ namespace Lilly.CustomGene
             Settings.EnsureDefaults();
             Rect area = inRect.ContractedBy(6f);
 
-            float topHeight = 48f + 34f + 38f + 30f + 38f + 34f + 38f + 38f + 12f;
+            float topHeight = 48f + 34f + 38f + 30f + 38f + 34f + 34f + 38f + 38f + 12f;
             float bottomHeight = 76f;
             float requiredHeight = topHeight + bottomHeight;
             Rect viewRect = new Rect(0f, 0f, Mathf.Max(0f, area.width - 20f),
@@ -135,6 +135,17 @@ namespace Lilly.CustomGene
             TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 32f),
                 "LillyCustomXenotype에 포함할 유전자를 모드별로 선택합니다. 구성 변경은 새로 생성되는 해당 유전자형 폰부터 적용됩니다.");
             y += 38f;
+
+            bool previousStartingPawnOption = Settings.AutoSetStartingPawnXenotype;
+            Widgets.CheckboxLabeled(
+                new Rect(0f, y, viewRect.width, 28f),
+                "새 월드 시작 폰의 기본 유전자형을 LillyCustomXenotype으로 설정",
+                ref Settings.AutoSetStartingPawnXenotype);
+            if (previousStartingPawnOption != Settings.AutoSetStartingPawnXenotype)
+                SaveSettingsOnly();
+            TooltipHandler.TipRegion(new Rect(0f, y, viewRect.width, 28f),
+                "켜면 새 월드의 시작 폰 생성 및 무작위 다시 생성에 LillyCustomXenotype을 기본값으로 사용합니다. 캐릭터 카드에서 다른 유전자형을 직접 선택하면 그 선택은 유지됩니다. Biotech와 LillyCustomXenotype Def가 필요하며 일반 정착민·적대 폰 생성에는 적용하지 않습니다.");
+            y += 34f;
 
             if (FixedPawnGenerateIntegration.IsAvailable)
             {

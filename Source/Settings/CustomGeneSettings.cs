@@ -12,6 +12,7 @@ namespace Lilly.CustomGene.Settings
         public List<string> SelectedRaceDefNames = new List<string>();
         public List<string> SelectedXenotypeDefNames = new List<string>();
         public List<string> CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };
+        public bool AutoSetStartingPawnXenotype;
         public List<FixedPawnGeneSetting> FixedPawnGeneSettings = new List<FixedPawnGeneSetting>();
         private bool customXenotypeGenesInitialized = true;
         public List<GeneValueSetting> StatOffsets = new List<GeneValueSetting>();
@@ -41,6 +42,7 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref SelectedRaceDefNames, "selectedRaceDefNames", LookMode.Value);
             Scribe_Collections.Look(ref SelectedXenotypeDefNames, "selectedXenotypeDefNames", LookMode.Value);
             Scribe_Collections.Look(ref CustomXenotypeGeneDefNames, "customXenotypeGeneDefNames", LookMode.Value);
+            Scribe_Values.Look(ref AutoSetStartingPawnXenotype, "autoSetStartingPawnXenotype", false);
             Scribe_Collections.Look(ref FixedPawnGeneSettings, "fixedPawnGeneSettings", LookMode.Deep);
             Scribe_Values.Look(ref customXenotypeGenesInitialized, "customXenotypeGenesInitialized", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit && !customXenotypeGenesInitialized)
@@ -82,6 +84,7 @@ namespace Lilly.CustomGene.Settings
                     .Distinct(StringComparer.Ordinal).ToList() ?? new List<string>()
                 : new List<string> { "LillyCustomGene" };
             customXenotypeGenesInitialized = true;
+            AutoSetStartingPawnXenotype = source.AutoSetStartingPawnXenotype;
             FixedPawnGeneSettings = source.FixedPawnGeneSettings?.Where(x => x != null)
                 .Select(x => x.Clone()).ToList() ?? new List<FixedPawnGeneSetting>();
             StatOffsets = CloneValues(source.StatOffsets);

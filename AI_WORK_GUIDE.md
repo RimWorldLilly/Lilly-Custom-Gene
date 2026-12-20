@@ -17,6 +17,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 ## Implemented behavior
 
 - The options page has independent pickers for target pawn races and target xenotypes, plus a separate `LillyCustomXenotype` gene-composition editor.
+- A persisted '새 월드 시작 폰의 기본 유전자형을 LillyCustomXenotype으로 설정' option changes the default starting-pawn generation request; it also affects random regeneration while the request remains at its default. Explicit character-card xenotype choices are preserved.
 - The main options page has a 'LillyCustomXenotype 유전자 구성 편집' launcher for the dedicated `XenotypeGenePickerWindow`, and a '유전자 효과 설정 열기' launcher for the dedicated `GeneEffectSettingsWindow`; the main options page contains presets, targets and reapply controls only.
 - The main options page has a '기존 폰에 즉시 반영' button. During a loaded game, it reapplies the current GeneDef configuration, applies selected race/xenotype targets to matching loaded pawns, refreshes existing gene carriers' gene and situational-thought caches, and reports the carrier count.
 - Three independent, confirmation-protected reset actions are available: '스탯 초기화' resets every gene-effect option and mood value while preserving race/xenotype targets; '종족 초기화' clears only selected race targets; '유전자형 초기화' clears only selected xenotype targets. All three save and reapply settings.
@@ -58,6 +59,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/Gene/GeneDefConfigurator.cs | GeneDef baseline, values, target XenotypeDef integration, LillyCustomXenotype composition, mood ThoughtDef configuration and pawn application |
 | Source/Gene/ThoughtWorker_CustomGeneMood.cs | Enables/disables the custom gene's permanent mood thought from Mod Settings |
 | Source/Patches/PawnGeneratorPatch.cs | Race-target gene injection after pawn generation |
+| Source/Patches/StartingPawnXenotypePatch.cs | Optional LillyCustomXenotype default for new-world starting-pawn generation |
 | Source/Gene/CustomGeneGameComponent.cs | Periodic check for existing/alternate-path pawns in active games |
 | Source/UI/TargetDefPickerWindow.cs | ThingDef race and XenotypeDef target selector |
 | Source/UI/XenotypeGenePickerWindow.cs | Two-column LillyCustomXenotype GeneDef picker with left source-mod list and right selected-mod genes |
@@ -349,3 +351,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The '기존 폰에 즉시 반영' button refreshes existing LillyCustomGene carriers and, when FPG is loaded, updates tracked FPG pawns in place with the configured XenotypeDef/original XenotypeDef or custom xenotype and selected extra genes. It does not regenerate FPG equipment, skills, traits, names, relations or other pawn data. It does not delete unchecked extra genes from existing pawns.
 - Keep the preview limitation explicit: only configured StatDef offsets/factors and PawnCapacityDef values are compared. It is not a complete simulation of every gene effect.
 - When adding or removing user-facing behavior, update this About.xml feature guide, README.md, CHANGELOG.txt and this handoff note together.
+
+
+## New-world starting-pawn xenotype option
+
+- `CustomGeneSettings.AutoSetStartingPawnXenotype` is a default-off setting, persisted through `ExposeData` and copied by `CopyFrom`; the latter also makes it part of complete-configuration presets.
+- `StartingPawnXenotypePatch.cs` postfixes the private static `StartingPawnUtility.DefaultStartingPawnRequest` getter. When enabled and Biotech plus the `LillyCustomXenotype` Def are available, it sets `ForcedXenotype` to `LillyCustomXenotype` and clears `ForcedCustomXenotype`.
+- This affects only new-world starting-pawn default requests, including a random regeneration that continues to use that default request. It does not patch general `PawnGenerator.GeneratePawn` calls, so ordinary colonists, enemies and world pawns are unaffected.
+- `CharacterCardUtility.SetupGenerationRequest` stores an explicit user-selected xenotype through `StartingPawnUtility.SetGenerationRequest`. This patch does not modify that stored request, so a manual character-card xenotype choice remains in effect.
+- If Biotech or the `LillyCustomXenotype` Def is unavailable, the vanilla default request is left unchanged. Keep the setting default-off for existing installations.
