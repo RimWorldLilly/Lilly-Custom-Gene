@@ -1,3 +1,12 @@
+v1.10.139
+
+----------------------------------------
+
+1.10.139
+- Also synchronizes an already generated, automatically assigned starting pawn to the current request xenotype when the starting-pawn request is read again. Explicit character-card xenotype choices remain protected.
+
+----------------------------------------
+
 v1.10.138
 
 ----------------------------------------

@@ -47,7 +47,7 @@ Run Build.bat from the mod root. It expects .NET SDK 10, Assembly-CSharp.dll and
 ## Important behavior
 
 - Race-based application affects newly generated pawns. A lightweight GameComponent scan also handles pawns in loaded saves and pawns created through alternate generation paths.
-- The optional starting-pawn xenotype window resolves the setting when each indexed starting-pawn request is read. Turning the option off normalizes prior auto-assigned default requests back to the game's starting xenotype; manually selected requests are tracked separately and remain unchanged. Per-race exclusions use the vanilla starting xenotype, while replacement rules use their configured XenotypeDef.
+- The optional starting-pawn xenotype window resolves the setting when each indexed starting-pawn request is read. Turning the option off normalizes prior auto-assigned requests and synchronizes an already generated automatic starting pawn to the game's starting xenotype when its request is read again; manually selected requests and pawns remain unchanged. Per-race exclusions use the vanilla starting xenotype, while replacement rules use their configured XenotypeDef.
 - Xenotype selection edits loaded XenotypeDef.genes lists and also applies the gene to existing matching pawns. A GameComponent scan checks existing living pawns during play.
 - Unselecting a target prevents future automatic application. It does not remove genes already added to existing pawns.
 - The custom gene is not randomly selected by the game (selectionWeight=0, canGenerateInGeneSet=false).

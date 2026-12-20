@@ -41,6 +41,30 @@ namespace Lilly.CustomGene.Patches
                 request.ForcedXenotype = XenotypeDefOf.Baseliner;
             if (settings?.AutoSetStartingPawnXenotype == true)
                 ApplyConfiguredXenotype(ref request, settings);
+
+            SyncAlreadyGeneratedStartingPawn(index, request, settings);
+        }
+
+        private static void SyncAlreadyGeneratedStartingPawn(
+            int index, PawnGenerationRequest request, CustomGeneSettings settings)
+        {
+            GameInitData initData = Find.GameInitData;
+            if (index < 0 || initData?.startingAndOptionalPawns == null
+                || index >= initData.startingAndOptionalPawns.Count)
+                return;
+
+            Pawn pawn = initData.startingAndOptionalPawns[index];
+            if (pawn?.genes == null)
+                return;
+
+            XenotypeDef currentXenotype = pawn.genes.Xenotype;
+            if (currentXenotype != XenotypeDefOf.Baseliner
+                && !IsAutoManagedXenotype(currentXenotype, settings))
+                return;
+
+            XenotypeDef desiredXenotype = request.ForcedXenotype ?? XenotypeDefOf.Baseliner;
+            if (currentXenotype != desiredXenotype)
+                pawn.genes.SetXenotype(desiredXenotype);
         }
 
         public static void MarkExplicitSelection(int index) => ExplicitSelections.Add(index);
