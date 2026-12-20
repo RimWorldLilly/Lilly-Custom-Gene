@@ -28,9 +28,10 @@
     • 대상 선택을 해제해도 이미 폰에게 추가된 LillyCustomGene을 자동으로 제거하지는 않습니다. 이후 자동 적용 대상에서 제외하는 기능입니다.
     
     【새 월드 시작 폰】
-    • 모드 옵션의 '새 월드 시작 폰의 기본 유전자형을 LillyCustomXenotype으로 설정'을 켜면 새 월드의 시작 폰 생성 화면에서 기본 유전자형을 LillyCustomXenotype으로 지정합니다. 시작 폰을 무작위로 다시 생성할 때도 이 기본값을 사용합니다.
-    • 캐릭터 카드에서 다른 유전자형을 직접 선택하면 해당 선택을 유지합니다. 일반 정착민, 적대 폰, 월드 폰 등 새 게임 시작 폰 이외의 생성에는 영향을 주지 않습니다.
-    • Biotech와 LillyCustomXenotype Def가 로드되지 않은 경우에는 기본 동작을 유지합니다.
+    • 모드 옵션의 '새 월드 시작 유전자형 설정' 버튼에서 별도 창을 열어 자동 적용 여부와 기본 유전자형을 설정합니다. 기본 유전자형은 LillyCustomXenotype입니다.
+    • 인종형별 예외 규칙을 추가할 수 있습니다. '기본값 제외'는 해당 인종형에 게임 기본 유전자형을 사용하고, '유전자형 대체'는 해당 인종형에 지정한 다른 XenotypeDef를 적용합니다.
+    • 설정은 새 월드 시작 폰 생성 및 무작위 재생성에만 적용됩니다. 캐릭터 카드에서 유전자형을 직접 선택한 폰은 그 선택을 유지하며 일반 정착민·적대 폰·월드 폰 생성에는 영향을 주지 않습니다.
+    • 옵션을 끄면 자동 지정이 중단되고, 이전 버전에서 시작 폰 요청에 저장된 자동 지정값도 새 폰을 생성할 때 게임 기본값으로 정리합니다. Biotech가 없거나 선택한 XenotypeDef를 찾을 수 없으면 기본 동작을 유지합니다.
     
     【LillyCustomXenotype 구성】
     • 모든 로드된 모드의 유전자를 검색하고 선택할 수 있습니다.
@@ -100,5 +101,5 @@
     • Harmony 필요
     • Fixed Pawn Generate 연동은 선택 사항이며, 해당 모드가 없어도 Lilly Custom Gene의 나머지 기능을 사용할 수 있습니다.
   </description>
-  <modVersion IgnoreIfNoMatchingField="True">1.10.137</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.10.138</modVersion>
 </ModMetaData>

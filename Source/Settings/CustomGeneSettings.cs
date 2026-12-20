@@ -13,6 +13,8 @@ namespace Lilly.CustomGene.Settings
         public List<string> SelectedXenotypeDefNames = new List<string>();
         public List<string> CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };
         public bool AutoSetStartingPawnXenotype;
+        public string StartingPawnDefaultXenotypeDefName = "LillyCustomXenotype";
+        public List<StartingPawnXenotypeRaceRule> StartingPawnRaceRules = new List<StartingPawnXenotypeRaceRule>();
         public List<FixedPawnGeneSetting> FixedPawnGeneSettings = new List<FixedPawnGeneSetting>();
         private bool customXenotypeGenesInitialized = true;
         public List<GeneValueSetting> StatOffsets = new List<GeneValueSetting>();
@@ -43,6 +45,8 @@ namespace Lilly.CustomGene.Settings
             Scribe_Collections.Look(ref SelectedXenotypeDefNames, "selectedXenotypeDefNames", LookMode.Value);
             Scribe_Collections.Look(ref CustomXenotypeGeneDefNames, "customXenotypeGeneDefNames", LookMode.Value);
             Scribe_Values.Look(ref AutoSetStartingPawnXenotype, "autoSetStartingPawnXenotype", false);
+            Scribe_Values.Look(ref StartingPawnDefaultXenotypeDefName, "startingPawnDefaultXenotypeDefName", "LillyCustomXenotype");
+            Scribe_Collections.Look(ref StartingPawnRaceRules, "startingPawnRaceRules", LookMode.Deep);
             Scribe_Collections.Look(ref FixedPawnGeneSettings, "fixedPawnGeneSettings", LookMode.Deep);
             Scribe_Values.Look(ref customXenotypeGenesInitialized, "customXenotypeGenesInitialized", false);
             if (Scribe.mode == LoadSaveMode.PostLoadInit && !customXenotypeGenesInitialized)
@@ -85,6 +89,9 @@ namespace Lilly.CustomGene.Settings
                 : new List<string> { "LillyCustomGene" };
             customXenotypeGenesInitialized = true;
             AutoSetStartingPawnXenotype = source.AutoSetStartingPawnXenotype;
+            StartingPawnDefaultXenotypeDefName = source.StartingPawnDefaultXenotypeDefName;
+            StartingPawnRaceRules = source.StartingPawnRaceRules?.Where(x => x != null)
+                .Select(x => x.Clone()).ToList() ?? new List<StartingPawnXenotypeRaceRule>();
             FixedPawnGeneSettings = source.FixedPawnGeneSettings?.Where(x => x != null)
                 .Select(x => x.Clone()).ToList() ?? new List<FixedPawnGeneSetting>();
             StatOffsets = CloneValues(source.StatOffsets);
@@ -180,6 +187,12 @@ namespace Lilly.CustomGene.Settings
         {
             SelectedRaceDefNames ??= new List<string>();
             SelectedXenotypeDefNames ??= new List<string>();
+            if (string.IsNullOrWhiteSpace(StartingPawnDefaultXenotypeDefName))
+                StartingPawnDefaultXenotypeDefName = "LillyCustomXenotype";
+            StartingPawnRaceRules ??= new List<StartingPawnXenotypeRaceRule>();
+            StartingPawnRaceRules.RemoveAll(x => x == null || string.IsNullOrWhiteSpace(x.RaceDefName));
+            var seenStartingPawnRaces = new HashSet<string>(StringComparer.Ordinal);
+            StartingPawnRaceRules.RemoveAll(x => !seenStartingPawnRaces.Add(x.RaceDefName));
             if (!customXenotypeGenesInitialized)
             {
                 CustomXenotypeGeneDefNames = new List<string> { "LillyCustomGene" };

@@ -1,3 +1,16 @@
+v1.10.138
+
+----------------------------------------
+
+1.10.138
+- Moved new-world starting-pawn xenotype controls into a dedicated settings window with a selectable default XenotypeDef.
+- Added per-humanlike-race exception rules to either keep the game's default xenotype or replace it with a chosen XenotypeDef.
+- Fixed the prior always-on behavior: the option is now evaluated when starting-pawn requests are read/generated, and previously cached automatic assignments are normalized when the option is disabled or a race rule changes.
+- Preserved explicit xenotype choices made through the starting-pawn character card, including after pawn-list reordering; ordinary colonist, enemy and world-pawn generation remains untouched.
+- Persisted the default xenotype and race rules in ModSettings and complete-configuration presets; updated About.xml, README.md and AI_WORK_GUIDE.md.
+
+----------------------------------------
+
 v1.10.137
 
 ----------------------------------------
