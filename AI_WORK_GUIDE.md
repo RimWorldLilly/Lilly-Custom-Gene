@@ -10,6 +10,7 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - Assembly: Lilly.CustomGene.dll
 - Target: RimWorld 1.7 / .NET 10
 - Gene Def: LillyCustomGene
+- Gene category Def: `LillyCustomGeneCategory`; `LillyCustomGene.displayCategory` points to this dedicated `GeneCategoryDef`.
 - XenotypeDef belongs to the RimWorld namespace; source files using it must import RimWorld.
 - Xenotype Def: LillyCustomXenotype
 - Harmony ID: Lilly.CustomGene
@@ -40,10 +41,12 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 - The PawnGenerator.GeneratePawn(PawnGenerationRequest) postfix applies the custom gene as a xenogene to generated pawns whose pawn.def.defName is selected.
 - Existing living pawns are checked when settings are applied and every 250 game ticks by CustomGeneGameComponent, including after loading saved games.
 - Duplicate addition is prevented by checking pawn.genes.GenesListForReading.
+- `LillyCustomGene` uses the dedicated `LillyCustomGeneCategory` GeneCategoryDef, so it appears in its own xenotype-gene category rather than the uncategorized `기타` fallback.
 - The custom gene is not randomly chosen by the game.
 - Mod options discover current StatDef, SkillDef, PawnCapacityDef, DamageDef, NeedDef, HediffDef, BodyPartDef and AbilityDef records. NeedDef can be selected for either enablesNeeds or disablesNeeds. The '질병·부상 면역 부여' category writes HediffDefs to GeneDef.makeImmuneTo: it grants immunity to selected conditions; it neither adds those conditions nor removes ones already present. '상태 발생 차단' writes to GeneDef.hediffGiversCannotGive and blocks the selected HediffGiver sources from applying those conditions; it also does not remove existing conditions.
 - Public numeric and Boolean instance fields on GeneDef are reflected into editable settings.
 - GeneDef changes restore the captured XML baseline, then apply enabled entries. Enabled and disabled NeedDef lists both support checkbox selection and are serialized independently.
+- Every mod-owned GeneDef that should not appear under the xenotype picker’s `기타` fallback must reference a valid `GeneCategoryDef` through `displayCategory`. Keep the category Def and its localized label in the mod's Defs/Language folders.
 
 ## Source layout
 
@@ -65,6 +68,8 @@ https://github.com/RimWorldLilly/RimWorldModBase/blob/master/README.MD
 | Source/UI/XenotypeGenePickerWindow.cs | Two-column LillyCustomXenotype GeneDef picker with left source-mod list and right selected-mod genes |
 | Source/UI/GeneEditorWindow.cs | Three-column gene-effect settings UI (category / source mod / selected entries), global search, per-category scroll/filter state, bulk selection controls, mood controls and numeric edit buffers |
 | Defs/GeneDefs/CustomGene.xml | The custom GeneDef |
+| Defs/GeneCategories/LillyCustomGeneCategory.xml | Dedicated GeneCategoryDef used by LillyCustomGene |
+| Languages/Korean/DefInjected/GeneCategoryDef/LillyCustomGeneCategory.xml | Korean label for the dedicated gene category |
 | Defs/ThoughtDefs/CustomGeneThoughts.xml | The gene-linked permanent mood ThoughtDef |
 | Defs/XenotypeDefs/CustomXenotype.xml | The custom XenotypeDef |
 

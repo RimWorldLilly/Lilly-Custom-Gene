@@ -18,7 +18,7 @@
   <description>Lilly Custom Gene은 커스텀 유전자와 유전자형을 추가하고, 그 구성과 효과를 직접 설정하는 모드입니다. Biotech DLC와 Harmony가 필요하며, 설정은 게임의 모드 옵션에서 변경할 수 있습니다.
 
 【추가되는 콘텐츠】
-• LillyCustomGene: 효과를 직접 설정할 수 있는 커스텀 유전자입니다. 선택한 종족·유전자형이나 Fixed Pawn Generate 폰에 적용할 수 있고, 일반 유전자처럼 무작위로 생성되지는 않습니다.
+• LillyCustomGene: 효과를 직접 설정할 수 있는 커스텀 유전자입니다. 선택한 종족·유전자형이나 Fixed Pawn Generate 폰에 적용할 수 있고, 일반 유전자처럼 무작위로 생성되지는 않습니다. 전용 '릴리 커스텀 유전자' 카테고리로 분류됩니다.
 • LillyCustomXenotype: 원하는 GeneDef를 골라 구성하는 커스텀 유전자형입니다.
 
 【유전자 적용 대상】
@@ -75,5 +75,5 @@
 • RimWorld 1.7 전용, Biotech DLC와 Harmony 필요
 More details: https://github.com/RimWorldLilly/Lilly-Custom-Gene#readme
 Source code: https://github.com/RimWorldLilly/Lilly-Custom-Gene</description>
-  <modVersion IgnoreIfNoMatchingField="True">1.12.144</modVersion>
+  <modVersion IgnoreIfNoMatchingField="True">1.12.145</modVersion>
 </ModMetaData>

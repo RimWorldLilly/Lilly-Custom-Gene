@@ -4,7 +4,7 @@ RimWorld 1.7 mod for configuring one custom gene through the in-game mod options
 
 ## Features
 
-- Adds one custom GeneDef: LillyCustomGene.
+- Adds one custom GeneDef: `LillyCustomGene`, assigned to its own `Lilly Custom Gene` (`릴리 커스텀 유전자`) gene category instead of the uncategorized/other group.
 - Adds one custom XenotypeDef: LillyCustomXenotype, with an in-game gene-composition editor for selecting GeneDefs from every loaded mod.
 - Adds editable GeneDef biostat settings for `biostatCpx`, `biostatMet` and `biostatArc` in the combined '생체 통계 및 기분 효과' category. Defaults match the XML values: 0 / 10 / 0.
 - Adds a permanent gene-linked mood thought for LillyCustomGene in that same category; it can be enabled/disabled and its base mood effect value can be edited without restarting.

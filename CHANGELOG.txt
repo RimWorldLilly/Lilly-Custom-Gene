@@ -1,3 +1,9 @@
+v1.12.145
+- Added the dedicated `LillyCustomGeneCategory` GeneCategoryDef and assigned it to `LillyCustomGene.displayCategory`, moving the custom gene out of the `기타` fallback group.
+- Added the Korean category label and updated the mod documentation.
+
+----------------------------------------
+
 v1.12.144
 - Update
 
